@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../guide/presentation/guide_sheet.dart';
 import '../../app/providers.dart';
 import '../../core/format/formatters.dart';
 import '../../core/l10n/app_strings.dart';
@@ -29,7 +30,7 @@ class SchemesScreen extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(s.tr(MoneyText.schemes))),
+      appBar: AppBar(title: Text(s.tr(MoneyText.schemes)), actions: const [HelpButton('schemes')]),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -158,7 +159,7 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen> {
     final text = Theme.of(context).textTheme;
     final r = _result;
     return Scaffold(
-      appBar: AppBar(title: Text(s.tr(MoneyText.twoB))),
+      appBar: AppBar(title: Text(s.tr(MoneyText.twoB)), actions: const [HelpButton('2b')]),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

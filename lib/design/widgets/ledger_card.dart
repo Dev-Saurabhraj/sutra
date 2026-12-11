@@ -67,25 +67,35 @@ class LedgerLine extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: last ? null : const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x339DB7C9)))),
-      // A long label wraps (at most ~68% of the row) instead of pushing the figure off the page.
-      child: LayoutBuilder(
-        builder: (context, box) => Row(
-          children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.68),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: text.bodyMedium),
-                  if (sub != null) Text(sub!, style: text.bodySmall),
-                ],
-              ),
+      // The figure keeps its full width (figures stay on one line); the label takes what is left and wraps.
+      // The dotted leader runs behind the label, which paints over it, so it only shows in the gap.
+      child: Row(
+        children: [
+          Expanded(
+            child: Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                const Positioned.fill(child: Center(child: _DottedLeader())),
+                ColoredBox(
+                  color: SutraColors.card,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: text.bodyMedium),
+                        if (sub != null) Text(sub!, style: text.bodySmall),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const Expanded(child: _DottedLeader()),
-            value,
-          ],
-        ),
+          ),
+          const SizedBox(width: 8),
+          value,
+        ],
       ),
     );
     return onTap == null ? row : InkWell(onTap: onTap, child: row);
@@ -97,10 +107,7 @@ class _DottedLeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: CustomPaint(size: const Size.fromHeight(2), painter: _DotsPainter()),
-    );
+    return CustomPaint(size: const Size.fromHeight(2), painter: _DotsPainter());
   }
 }
 

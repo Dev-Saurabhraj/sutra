@@ -14,6 +14,17 @@ class BillLine {
 
   double get amount => qty * rate;
 
+  BillLine copyWith({String? description, double? qty, String? unit, double? rate, String? materialId}) => BillLine(
+        description: description ?? this.description,
+        hsn: hsn,
+        qty: qty ?? this.qty,
+        unit: unit ?? this.unit,
+        rate: rate ?? this.rate,
+        materialId: materialId ?? this.materialId,
+      );
+
+  Map<String, dynamic> toJson() => {'description': description, 'hsn': hsn, 'qty': qty, 'unit': unit, 'rate': rate, 'materialId': materialId};
+
   factory BillLine.fromJson(Map<String, dynamic> j) => BillLine(
         description: j['description'] as String,
         hsn: (j['hsn'] as String?) ?? '',
@@ -78,6 +89,35 @@ class BillDraft {
   final List<MaterialChoice> materials;
 
   bool get readByAi => parser.startsWith('ai:');
+
+  /// Read from the text the phone recognised (no AI): worth a closer look before saving.
+  bool get readOnPhone => parser == 'phone';
+
+  /// The bill as the server stores it, with the owner's corrections and material choices (for `revise`).
+  Map<String, dynamic> toBill({
+    String? supplierName,
+    String? supplierGstin,
+    String? billNo,
+    String? billDate,
+    List<BillLine>? lines,
+    double? taxable,
+    double? cgst,
+    double? sgst,
+    double? igst,
+    double? total,
+  }) =>
+      {
+        'supplierName': supplierName ?? this.supplierName,
+        'supplierGstin': supplierGstin ?? this.supplierGstin,
+        'billNo': billNo ?? this.billNo,
+        'billDate': billDate ?? this.billDate,
+        'items': [for (final l in lines ?? this.lines) l.toJson()],
+        'taxable': taxable ?? this.taxable,
+        'cgst': cgst ?? this.cgst,
+        'sgst': sgst ?? this.sgst,
+        'igst': igst ?? this.igst,
+        'total': total ?? this.total,
+      };
 
   factory BillDraft.fromJson(Map<String, dynamic> j) {
     final bill = j['bill'] as Map<String, dynamic>;
@@ -144,16 +184,24 @@ class SampleBill {
 }
 
 class BillPhoto {
-  const BillPhoto({required this.bytes, required this.mediaType});
+  const BillPhoto({required this.bytes, required this.mediaType, this.path});
   final Uint8List bytes;
   final String mediaType;
+
+  /// Where the photo is on the phone, for on-device text reading (null on web).
+  final String? path;
 }
 
 abstract interface class BillRepository {
-  /// Whether photos can be read (AI on) and the demo sample bills.
+  /// Whether the server's AI can read photos, and the demo sample bills.
   Future<({bool aiEnabled, List<SampleBill> samples})> samples();
-  Future<BillDraft> scanPhoto(BillPhoto photo);
+
+  /// [text]: what the phone read in the photo; the server reads it when its AI is off or fails.
+  Future<BillDraft> scanPhoto(BillPhoto photo, {String? text});
   Future<BillDraft> scanSample(String key);
+
+  /// Save the owner's corrections to what was read; the server checks everything again.
+  Future<BillDraft> revise(String scanId, Map<String, dynamic> bill);
 
   /// [materialIds]: per line, which material it is (null = skip the line).
   Future<BillSaved> confirm(String scanId, List<String?> materialIds);

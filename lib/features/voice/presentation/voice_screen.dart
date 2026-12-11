@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/l10n/app_strings.dart';
+import '../../guide/presentation/guide_sheet.dart';
 import '../../../design/tokens.dart';
 import '../../../design/typography.dart';
 import '../../../design/widgets/charkha_mic.dart';
@@ -46,7 +47,7 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
         child: ListView(
           padding: SutraSpace.page,
           children: [
-            Text(s.voiceTitle, style: SutraType.display(28)),
+            TitleWithHelp(s.voiceTitle, featureId: 'voice'),
             const SizedBox(height: 24),
             Center(
               child: CharkhaMic(

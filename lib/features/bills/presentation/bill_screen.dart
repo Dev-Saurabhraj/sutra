@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../guide/presentation/guide_sheet.dart';
 import '../../../app/providers.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/l10n/app_strings.dart';
@@ -16,6 +18,7 @@ import '../../../design/widgets/stamp.dart';
 import '../data/bill_repository.dart';
 import '../domain/bill_models.dart';
 import 'bill_controller.dart';
+import 'bill_edit_sheet.dart';
 import 'bill_text.dart';
 
 /// Snap a supplier bill: Sutra reads it, checks the GSTIN and the arithmetic,
@@ -28,7 +31,7 @@ class BillScreen extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final st = ref.watch(billControllerProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(s.tr(BillText.title))),
+      appBar: AppBar(title: Text(s.tr(BillText.title)), actions: const [HelpButton('bill')]),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -84,18 +87,20 @@ class _PickView extends ConsumerWidget {
   final AppStrings strings;
 
   Future<void> _pick(WidgetRef ref, ImageSource source) async {
-    final file = await ImagePicker().pickImage(source: source, maxWidth: 2000, imageQuality: 82);
+    // 2400 px keeps small print on a long bill sharp enough for the phone to read
+    final file = await ImagePicker().pickImage(source: source, maxWidth: 2400, imageQuality: 85);
     if (file == null) return;
     final bytes = await file.readAsBytes();
     final type = file.mimeType ?? (file.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg');
-    await ref.read(billControllerProvider.notifier).readPhoto(BillPhoto(bytes: bytes, mediaType: type));
+    await ref.read(billControllerProvider.notifier).readPhoto(BillPhoto(bytes: bytes, mediaType: type, path: kIsWeb ? null : file.path));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = strings;
     final info = ref.watch(billSamplesProvider).valueOrNull;
-    final aiOn = info?.aiEnabled ?? false;
+    // a photo can be read by the phone itself, or by the AI on the server
+    final canRead = ref.watch(photoTextReaderProvider).available || (info?.aiEnabled ?? false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -103,12 +108,23 @@ class _PickView extends ConsumerWidget {
         const SizedBox(height: 16),
         Row(
           children: [
-            Expanded(child: _BigButton(icon: Icons.photo_camera_outlined, label: s.tr(BillText.camera), color: SutraColors.sindoor, onTap: aiOn ? () => _pick(ref, ImageSource.camera) : null)),
+            Expanded(child: _BigButton(icon: Icons.photo_camera_outlined, label: s.tr(BillText.camera), color: SutraColors.sindoor, onTap: canRead ? () => _pick(ref, ImageSource.camera) : null)),
             const SizedBox(width: 12),
-            Expanded(child: _BigButton(icon: Icons.photo_library_outlined, label: s.tr(BillText.gallery), color: SutraColors.neel, onTap: aiOn ? () => _pick(ref, ImageSource.gallery) : null)),
+            Expanded(child: _BigButton(icon: Icons.photo_library_outlined, label: s.tr(BillText.gallery), color: SutraColors.neel, onTap: canRead ? () => _pick(ref, ImageSource.gallery) : null)),
           ],
         ),
-        if (info != null && !aiOn) ...[const SizedBox(height: 12), _Note(text: s.tr(BillText.aiOff))],
+        if (canRead)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(
+              children: [
+                const Icon(Icons.light_mode_outlined, size: 18, color: SutraColors.inkSoft),
+                const SizedBox(width: 6),
+                Expanded(child: Text(s.tr(BillText.photoTip), style: Theme.of(context).textTheme.bodySmall)),
+              ],
+            ),
+          )
+        else if (info != null) ...[const SizedBox(height: 12), _Note(text: s.tr(BillText.aiOff))],
         const SizedBox(height: 22),
         Text(s.tr(BillText.samples), style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 10),
@@ -198,7 +214,8 @@ class _DraftSlip extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(s.tr(d.readByAi ? BillText.readBySutra : BillText.sampleRead), style: text.labelSmall),
+            Text(s.tr(d.readByAi ? BillText.readBySutra : (d.readOnPhone ? BillText.readOnPhone : BillText.sampleRead)), style: text.labelSmall),
+            if (d.readOnPhone) _Hint(text: s.tr(BillText.readOnPhoneHint)),
             const SizedBox(height: 4),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,8 +243,18 @@ class _DraftSlip extends ConsumerWidget {
                 child: Text(d.supplierGstin, style: SutraType.figure(13, color: d.gstinValid ? SutraColors.inkSoft : SutraColors.kumkum).copyWith(letterSpacing: 1.2)),
               ),
             const SizedBox(height: 14),
-            Text(s.tr(BillText.items), style: text.titleSmall),
-            for (final (i, line) in d.lines.indexed) _LineEditor(line: line, value: state.choices[i], materials: d.materials, strings: s, onChanged: (v) => ctrl.choose(i, v)),
+            Row(
+              children: [
+                Expanded(child: Text(s.tr(BillText.items), style: text.titleSmall)),
+                TextButton.icon(
+                  onPressed: saving ? null : () => showBillEditSheet(context, d, state.choices),
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: Text(s.tr(BillText.correct)),
+                ),
+              ],
+            ),
+            if (d.lines.isEmpty) _Hint(text: s.tr(BillText.noLines)),
+            for (final (i, line) in d.lines.indexed) _LineEditor(key: ObjectKey(line), line: line, value: state.choices[i], materials: d.materials, strings: s, onChanged: (v) => ctrl.choose(i, v)),
             const SizedBox(height: 12),
             LedgerCard(
               padding: const EdgeInsets.fromLTRB(34, 2, 12, 2),
@@ -245,13 +272,22 @@ class _DraftSlip extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 10),
-            Row(
+            // stamp left, tax credit right; on a small phone the tax credit moves to its own line
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 Stamp(s.tr(d.mathOk ? BillText.mathOk : BillText.mathBad), tone: d.mathOk ? Tone.ok : Tone.low, size: 10),
-                const Spacer(),
-                Text(s.tr(d.gstinValid ? BillText.itc : BillText.itcAtRisk), style: text.bodySmall),
-                const SizedBox(width: 6),
-                AmountText(d.itc, size: 17, incoming: d.gstinValid ? true : false),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(child: Text(s.tr(d.gstinValid ? BillText.itc : BillText.itcAtRisk), style: text.bodySmall)),
+                    const SizedBox(width: 6),
+                    AmountText(d.itc, size: 17, incoming: d.gstinValid ? true : false),
+                  ],
+                ),
               ],
             ),
             if (!d.mathOk) _Hint(text: s.tr(BillText.mathBadHint)),
@@ -283,7 +319,7 @@ class _DraftSlip extends ConsumerWidget {
 
 /// One bill line, with a picker for which material it is (Sutra's guess preselected).
 class _LineEditor extends StatelessWidget {
-  const _LineEditor({required this.line, required this.value, required this.materials, required this.strings, required this.onChanged});
+  const _LineEditor({super.key, required this.line, required this.value, required this.materials, required this.strings, required this.onChanged});
   final BillLine line;
   final String? value;
   final List<MaterialChoice> materials;
@@ -352,7 +388,7 @@ class _SavedSlip extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                Text(s.tr(saved.itcAtRisk ? BillText.itcAtRisk : BillText.itc), style: text.bodySmall),
+                Flexible(child: Text(s.tr(saved.itcAtRisk ? BillText.itcAtRisk : BillText.itc), style: text.bodySmall)),
                 const SizedBox(width: 6),
                 AmountText(saved.itc, size: 17, incoming: !saved.itcAtRisk),
               ],

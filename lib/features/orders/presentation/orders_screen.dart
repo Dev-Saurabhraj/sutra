@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../guide/presentation/guide_sheet.dart';
 import '../../../app/providers.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/l10n/app_strings.dart';
@@ -29,6 +30,7 @@ class OrdersScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(s.tr(OrderText.title)),
         actions: [
+          const HelpButton('orders'),
           TextButton.icon(onPressed: () => context.push('/catalog'), icon: const Icon(Icons.auto_stories_outlined), label: Text(s.tr(CatalogText.title))),
         ],
       ),

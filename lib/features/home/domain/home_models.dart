@@ -94,8 +94,24 @@ class HomeGst {
       );
 }
 
+/// This month's profit so far (K3).
+class HomeProfit {
+  const HomeProfit({required this.month, required this.profit, required this.marginPct, required this.change});
+  final String month;
+  final double profit;
+  final double? marginPct;
+  final double? change;
+
+  factory HomeProfit.fromJson(Map<String, dynamic> j) => HomeProfit(
+        month: j['month'] as String,
+        profit: (j['profit'] as num).toDouble(),
+        marginPct: (j['marginPct'] as num?)?.toDouble(),
+        change: (j['change'] as num?)?.toDouble(),
+      );
+}
+
 class HomeSummary {
-  const HomeSummary({required this.producer, required this.greeting, required this.spoken, required this.alerts, required this.kpis, required this.flow, required this.labour, required this.gst, required this.materials});
+  const HomeSummary({required this.producer, required this.greeting, required this.spoken, required this.alerts, required this.kpis, required this.flow, required this.labour, required this.gst, required this.materials, this.profit});
 
   final ProducerProfile producer;
   final Bilingual greeting;
@@ -106,6 +122,7 @@ class HomeSummary {
   final HomeLabour labour;
   final HomeGst gst;
   final List<MaterialHealth> materials;
+  final HomeProfit? profit;
 
   factory HomeSummary.fromJson(Map<String, dynamic> j) => HomeSummary(
         producer: ProducerProfile.fromJson(j['producer'] as Map<String, dynamic>),
@@ -117,6 +134,7 @@ class HomeSummary {
         labour: HomeLabour.fromJson(j['labour'] as Map<String, dynamic>),
         gst: HomeGst.fromJson(j['gst'] as Map<String, dynamic>),
         materials: (j['materials'] as List).map((e) => MaterialHealth.fromJson(e as Map<String, dynamic>)).toList(),
+        profit: j['profit'] == null ? null : HomeProfit.fromJson(j['profit'] as Map<String, dynamic>),
       );
 }
 

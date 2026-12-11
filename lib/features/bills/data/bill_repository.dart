@@ -23,14 +23,18 @@ class HttpBillRepository implements BillRepository {
   }
 
   @override
-  Future<BillDraft> scanPhoto(BillPhoto photo) async => BillDraft.fromJson(
+  Future<BillDraft> scanPhoto(BillPhoto photo, {String? text}) async => BillDraft.fromJson(
         await _api.post('/bills/scan', body: {
           'image': {'base64': base64Encode(photo.bytes), 'mediaType': photo.mediaType},
+          if (text != null && text.isNotEmpty) 'text': text.length > 20000 ? text.substring(0, 20000) : text,
         }),
       );
 
   @override
   Future<BillDraft> scanSample(String key) async => BillDraft.fromJson(await _api.post('/bills/scan', body: {'sampleKey': key}));
+
+  @override
+  Future<BillDraft> revise(String scanId, Map<String, dynamic> bill) async => BillDraft.fromJson(await _api.put('/bills/$scanId/draft', body: bill));
 
   @override
   Future<BillSaved> confirm(String scanId, List<String?> materialIds) async =>

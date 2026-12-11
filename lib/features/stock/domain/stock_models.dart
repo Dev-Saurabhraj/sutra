@@ -1,5 +1,7 @@
 import '../../../design/tokens.dart';
 
+import 'purchase_plan_models.dart';
+
 enum StockStatus {
   critical,
   low,
@@ -111,4 +113,6 @@ abstract interface class StockRepository {
   Future<List<MaterialHealth>> materials();
   Future<List<ProductStock>> products();
   Future<ReorderResult> reorder(String materialId, double qty);
+  Future<PurchasePlan> purchasePlan();
+  Future<PlanOrderResult> sendPlanOrder(String supplierId, Map<String, double> qtyByMaterial);
 }

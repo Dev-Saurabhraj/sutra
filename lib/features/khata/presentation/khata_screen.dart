@@ -6,6 +6,7 @@ import '../../../app/providers.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
+import '../../guide/presentation/guide_sheet.dart';
 import '../../../design/tokens.dart';
 import '../../../design/typography.dart';
 import '../../../design/widgets/async_view.dart';
@@ -55,6 +56,7 @@ class _KhataScreenState extends ConsumerState<KhataScreen> {
               Row(
                 children: [
                   Expanded(child: Text(s.khataTitle, style: SutraType.display(28))),
+                  const HelpButton('khata'),
                   IconButton(
                     tooltip: s.khataExport,
                     onPressed: () => _export(),
