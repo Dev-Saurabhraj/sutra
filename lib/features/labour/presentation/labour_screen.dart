@@ -281,6 +281,7 @@ class _WorkerCard extends ConsumerWidget {
                             children: [
                               if (w.overdue > 0) Stamp('${s.tr(LabText.overdue)} ${Fmt.inr(w.overdue)}', tone: Tone.critical, size: 10),
                               if (w.advancePending > 0) Stamp('${s.tr(LabText.advance)} ${Fmt.inr(w.advancePending)}', tone: Tone.low, size: 10),
+                              if (w.wageCheck != null) Stamp(s.tr(LabText.belowMinimum), tone: Tone.low, size: 10),
                             ],
                           ),
                         ],
