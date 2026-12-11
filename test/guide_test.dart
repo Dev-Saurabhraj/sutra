@@ -178,9 +178,10 @@ void main() {
     expect(find.textContaining('Settle'), findsWidgets);
   });
 
-  testWidgets('the new home fits a small phone in Hindi, with tasks, quick buttons and tiles', (tester) async {
+  testWidgets('the new home fits a small phone in Hindi: big buttons, the live desk, three jobs, tiles', (tester) async {
     SharedPreferences.setMockInitialValues({'sutra.guide.tourSeen': true});
     final prefs = await SharedPreferences.getInstance();
+    final talkBack = tester.ensureSemantics();
     await tester.binding.setSurfaceSize(const Size(360, 2000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final home = _home(newRequests: 2, rawLow: 1, toReceive: 125000, toPay: 18400, wageDue: 4200, overdue: 900, gstIssues: 1);
@@ -204,41 +205,89 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('बोलिए'), findsOneWidget); // the big speak button
     expect(find.text('बिल फ़ोटो'), findsOneWidget); // and the bill photo beside it
+    // short labels on screen; TalkBack reads the whole instruction
+    expect(find.bySemanticsLabel('बोलकर लिखें'), findsWidgets);
+    expect(find.bySemanticsLabel('बिल की फ़ोटो लें'), findsWidgets);
+    expect(find.bySemanticsLabel('बिक्री लिखें'), findsWidgets);
+    expect(find.byTooltip('सुनें: आज का हाल'), findsOneWidget);
     expect(find.text('Sutra का AI दफ़्तर'), findsOneWidget); // the agents' desk, with the live order
     expect(find.text('Saanjh Studio'), findsOneWidget);
     expect(find.textContaining('₹3,380 पर तय'), findsWidgets);
-    expect(find.text('1 पर काम जारी'), findsOneWidget); // only live agent orders count
+    expect(find.text('1 चालू'), findsOneWidget); // only live agent orders count
     expect(find.text('Tanaa Bana'), findsNothing);
     expect(tester.getTopLeft(find.text('Saanjh Studio')).dy, lessThan(tester.getTopLeft(find.text('Neel Textiles')).dy));
-    expect(find.text('आज क्या करना है?'), findsOneWidget);
+    expect(find.text('आज के काम'), findsOneWidget);
     expect(find.text('जवाब दें'), findsOneWidget); // first task: answer the buyers
-    expect(find.text('और देखें'), findsOneWidget); // more than three tasks fold away
+    expect(find.text('नई माँग'), findsWidgets); // a short label under the big number
+    expect(find.text('मँगवाएँ'), findsOneWidget);
+    expect(find.text('ठीक करें'), findsNothing); // only three jobs at first...
+    expect(find.text('और देखें'), findsOneWidget); // ...the rest fold away
+    // the big buttons, the desk and today's jobs all sit within the first screen of a small phone
+    expect(tester.getTopLeft(find.text('आज के काम')).dy, lessThan(640));
     expect(find.text('पहले ये 5 काम सीखें'), findsOneWidget);
+    expect(find.text('सब काम देखें'), findsOneWidget);
+    talkBack.dispose();
   });
 
   for (final (name, prefs) in [
     ('English', {'sutra.lang': 'en'}),
     ('helper mode', {'sutra.helper.on': true}),
   ]) {
-    testWidgets('home also fits in $name', (tester) async {
+    testWidgets('home also fits in $name, with the speak button, the live desk and today', (tester) async {
       SharedPreferences.setMockInitialValues({'sutra.guide.tourSeen': true, ...prefs});
       final store = await SharedPreferences.getInstance();
+      final english = prefs.containsKey('sutra.lang');
+      final helper = prefs.containsKey('sutra.helper.on');
       await tester.binding.setSurfaceSize(const Size(360, 2000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final home = _home(newRequests: 12, rawLow: 3, toReceive: 12345678, toPay: 1840000, wageDue: 42000, overdue: 9000, gstIssues: 4);
       await tester.pumpWidget(ProviderScope(
         overrides: [
           sharedPrefsProvider.overrideWithValue(store),
-          featureAudienceProvider.overrideWithValue(FeatureAudience(helper: prefs.containsKey('sutra.helper.on'))),
+          featureAudienceProvider.overrideWithValue(FeatureAudience(helper: helper)),
           homeProvider.overrideWith((ref) async => home),
-          homeOrdersProvider.overrideWith((ref) async => <Order>[]),
+          homeOrdersProvider.overrideWith((ref) async => [_agentOrder(business: 'Saanjh Studio and Sons Weaving Company')]),
         ],
         child: const MaterialApp(home: HomeScreen()),
       ));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
+      expect(find.text(english ? 'Speak' : 'बोलिए'), findsOneWidget);
+      // a bill photo spends money: the owner gets it, a helper does not
+      expect(find.text(english ? 'Bill photo' : 'बिल फ़ोटो'), helper ? findsNothing : findsOneWidget);
+      expect(find.text(english ? 'Sutra’s AI desk' : 'Sutra का AI दफ़्तर'), findsOneWidget);
+      expect(find.text('Saanjh Studio and Sons Weaving Company'), findsOneWidget);
+      expect(find.text(english ? '1 live' : '1 चालू'), findsOneWidget);
+      expect(find.text(english ? 'Today' : 'आज के काम'), findsOneWidget);
+      expect(find.text(english ? 'Answer' : 'जवाब दें'), findsOneWidget);
+      expect(find.text(english ? 'See everything' : 'सब काम देखें'), findsOneWidget);
+      if (helper) {
+        expect(find.text('मँगवाएँ'), findsOneWidget); // goods and orders only...
+        expect(find.text('दें'), findsNothing); // ...never wages or money
+        expect(find.text('लेना'), findsNothing);
+      }
     });
   }
-}
 
+  testWidgets('an empty desk says where WhatsApp orders will show, and an empty today says all clear', (tester) async {
+    SharedPreferences.setMockInitialValues({'sutra.guide.tourSeen': true, 'sutra.lang': 'en'});
+    final store = await SharedPreferences.getInstance();
+    await tester.binding.setSurfaceSize(const Size(360, 2000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        sharedPrefsProvider.overrideWithValue(store),
+        featureAudienceProvider.overrideWithValue(const FeatureAudience()),
+        homeProvider.overrideWith((ref) async => _home()),
+        homeOrdersProvider.overrideWith((ref) async => <Order>[]),
+      ],
+      child: const MaterialApp(home: HomeScreen()),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(find.text('WhatsApp orders show here'), findsOneWidget);
+    expect(find.text('All clear'), findsOneWidget);
+  });
+}

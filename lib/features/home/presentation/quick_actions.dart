@@ -30,21 +30,21 @@ class QuickActions extends ConsumerWidget {
     void tried(String id) => ref.read(guideProvider.notifier).markTried(id);
     // speaking and bill photos are the big buttons above; this is one clean row of the other everyday entries
     final actions = <_Action>[
-      _Action(Icons.sell_outlined, HomeText.sold, SutraColors.haldiDeep, () => _pick(context, tried, _Pick.sold)),
-      if (!trader) _Action(Icons.handyman_outlined, HomeText.made, SutraColors.neelDeep, () => _pick(context, tried, _Pick.made)),
-      if (!trader) _Action(Icons.move_to_inbox_outlined, HomeText.stockIn, SutraColors.sindoorDeep, () => _pick(context, tried, _Pick.stockIn)),
+      _Action(Icons.sell_outlined, HomeText.sold, HomeText.soldSay, SutraColors.haldiDeep, () => _pick(context, tried, _Pick.sold)),
+      if (!trader) _Action(Icons.handyman_outlined, HomeText.made, HomeText.madeSay, SutraColors.neelDeep, () => _pick(context, tried, _Pick.made)),
+      if (!trader) _Action(Icons.move_to_inbox_outlined, HomeText.stockIn, HomeText.stockInSay, SutraColors.sindoorDeep, () => _pick(context, tried, _Pick.stockIn)),
       if (!helper)
-        _Action(Icons.receipt_outlined, HomeText.expense, SutraColors.kumkum, () {
+        _Action(Icons.receipt_outlined, HomeText.expense, HomeText.expenseSay, SutraColors.kumkum, () {
           tried('profit');
           showExpenseSheet(context);
         }),
       if (!helper)
-        _Action(Icons.menu_book_outlined, HomeText.khata, SutraColors.sindoorDeep, () {
+        _Action(Icons.menu_book_outlined, HomeText.khata, HomeText.khataSay, SutraColors.sindoorDeep, () {
           tried('khata');
           context.go('/khata');
         }),
       if (!helper)
-        _Action(Icons.how_to_reg_outlined, HomeText.rollCall, SutraColors.neel, () {
+        _Action(Icons.how_to_reg_outlined, HomeText.rollCall, HomeText.rollCallSay, SutraColors.neel, () {
           tried('team');
           context.go('/labour');
         }),
@@ -57,7 +57,7 @@ class QuickActions extends ConsumerWidget {
         return Wrap(
           spacing: gap,
           runSpacing: gap,
-          children: [for (final a in actions) SizedBox(width: width, child: _QuickButton(action: a, label: s.tr(a.label)))],
+          children: [for (final a in actions) SizedBox(width: width, child: _QuickButton(action: a, label: s.tr(a.label), say: s.tr(a.say)))],
         );
       },
     );
@@ -70,39 +70,52 @@ class QuickActions extends ConsumerWidget {
 }
 
 class _Action {
-  const _Action(this.icon, this.label, this.color, this.onTap);
+  const _Action(this.icon, this.label, this.say, this.color, this.onTap);
   final IconData icon;
   final T label;
+
+  /// What TalkBack reads and the long-press tip shows: the one-word label as a whole instruction.
+  final T say;
   final Color color;
   final VoidCallback onTap;
 }
 
 class _QuickButton extends StatelessWidget {
-  const _QuickButton({required this.action, required this.label});
+  const _QuickButton({required this.action, required this.label, required this.say});
   final _Action action;
   final String label;
+  final String say;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: SutraColors.card,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(SutraRadius.md), side: BorderSide(color: SutraColors.rule)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: action.onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
-            child: Column(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: action.color, shape: BoxShape.circle),
-                  child: Icon(action.icon, color: Colors.white, size: 24),
+  Widget build(BuildContext context) => Tooltip(
+        message: say,
+        excludeFromSemantics: true,
+        child: Semantics(
+          button: true,
+          label: say,
+          excludeSemantics: true,
+          child: Material(
+            color: SutraColors.card,
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(SutraRadius.md), side: BorderSide(color: SutraColors.rule)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: action.onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: action.color, shape: BoxShape.circle),
+                      child: Icon(action.icon, color: Colors.white, size: 26),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 13)),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 12.5)),
-              ],
+              ),
             ),
           ),
         ),

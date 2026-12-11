@@ -6,11 +6,16 @@ import 'home_models.dart';
 enum TaskKind { orders, lowStock, wagesOverdue, gst, advance, receive, wagesDue, pay, alert }
 
 /// One thing worth doing today, with the screen that does it. The home page lists these instead of making
-/// the owner read every card and work out what matters.
+/// the owner read every card and work out what matters. Read at a glance: a big [figure] and a two-word [title].
 class TodayTask {
-  const TodayTask({required this.kind, required this.title, required this.action, required this.route, this.tab = false, this.station, this.urgent = false, this.alertId});
+  const TodayTask({required this.kind, required this.title, required this.action, required this.route, this.figure, this.tab = false, this.station, this.urgent = false, this.alertId});
 
   final TaskKind kind;
+
+  /// The number that matters ("2", "₹9,000"), shown big; null when there is none (an alert).
+  final String? figure;
+
+  /// A few words under the figure: "new orders", "to collect".
   final T title;
 
   /// The verb on the button: "Answer", "Reorder", "Pay".
@@ -41,7 +46,8 @@ List<TodayTask> todayTasks(HomeSummary h, {required bool helper, List<Order> ord
       TodayTask(
         kind: TaskKind.orders,
         urgent: true,
-        title: T('${k.newRequests} नई माँग आई है, ख़रीदार जवाब का इंतज़ार कर रहा है', '${k.newRequests} new order request${k.newRequests == 1 ? '' : 's'} waiting for your answer'),
+        figure: '${k.newRequests}',
+        title: T('नई माँग', k.newRequests == 1 ? 'new order' : 'new orders'),
         action: const T('जवाब दें', 'Answer'),
         route: '/orders',
       ),
@@ -49,7 +55,8 @@ List<TodayTask> todayTasks(HomeSummary h, {required bool helper, List<Order> ord
       TodayTask(
         kind: TaskKind.lowStock,
         urgent: true,
-        title: T('${h.flow.rawLow} कच्चा माल कम है', '${h.flow.rawLow} raw material${h.flow.rawLow == 1 ? ' is' : 's are'} running low'),
+        figure: '${h.flow.rawLow}',
+        title: T('कच्चा माल कम', h.flow.rawLow == 1 ? 'material low' : 'materials low'),
         action: const T('मँगवाएँ', 'Reorder'),
         // the owner gets the ready purchase order; a helper only sees the goods (ordering spends money)
         route: helper ? '/inventory' : '/purchase-plan',
@@ -66,7 +73,8 @@ List<TodayTask> todayTasks(HomeSummary h, {required bool helper, List<Order> ord
       TodayTask(
         kind: TaskKind.wagesOverdue,
         urgent: true,
-        title: T('${Fmt.inr(l.overdue)} मज़दूरी देने की तारीख़ निकल गई', '${Fmt.inr(l.overdue)} in wages is past its pay-by date'),
+        figure: Fmt.inr(l.overdue),
+        title: const T('मज़दूरी लेट', 'wages late'),
         action: const T('दें', 'Pay'),
         route: '/labour',
         tab: true,
@@ -74,7 +82,8 @@ List<TodayTask> todayTasks(HomeSummary h, {required bool helper, List<Order> ord
     if (h.gst.registered && h.gst.issues > 0)
       TodayTask(
         kind: TaskKind.gst,
-        title: T('GST में ${h.gst.issues} चीज़ें ठीक करनी हैं', '${h.gst.issues} GST issue${h.gst.issues == 1 ? '' : 's'} to fix'),
+        figure: '${h.gst.issues}',
+        title: T('GST ग़लती', h.gst.issues == 1 ? 'GST issue' : 'GST issues'),
         action: const T('ठीक करें', 'Fix'),
         route: '/gst',
       ),
@@ -83,17 +92,16 @@ List<TodayTask> todayTasks(HomeSummary h, {required bool helper, List<Order> ord
       if (o.advance?.status == AdvanceStatus.requested)
         TodayTask(
           kind: TaskKind.advance,
-          title: T(
-            '${o.buyer?.business ?? o.code} से ${Fmt.inr(o.advance!.amount)} एडवांस अभी नहीं आया (${o.code})',
-            '${Fmt.inr(o.advance!.amount)} advance from ${o.buyer?.business ?? o.code} not paid yet (${o.code})',
-          ),
+          figure: Fmt.inr(o.advance!.amount),
+          title: T('एडवांस बाकी · ${o.buyer?.business ?? o.code}', 'advance due · ${o.buyer?.business ?? o.code}'),
           action: const T('देखें', 'See'),
           route: '/order/${o.code}',
         ),
     if (k.toReceive > 0)
       TodayTask(
         kind: TaskKind.receive,
-        title: T('${Fmt.inr(k.toReceive)} लेने हैं', '${Fmt.inr(k.toReceive)} to collect'),
+        figure: Fmt.inr(k.toReceive),
+        title: const T('लेने हैं', 'to collect'),
         action: const T('याद दिलाएँ', 'Remind'),
         route: '/khata',
         tab: true,
@@ -101,7 +109,8 @@ List<TodayTask> todayTasks(HomeSummary h, {required bool helper, List<Order> ord
     if (l.wageDue > l.overdue && l.wageDue > 0)
       TodayTask(
         kind: TaskKind.wagesDue,
-        title: T('${Fmt.inr(l.wageDue - l.overdue)} मज़दूरी बनी है', '${Fmt.inr(l.wageDue - l.overdue)} in wages earned so far'),
+        figure: Fmt.inr(l.wageDue - l.overdue),
+        title: const T('मज़दूरी बनी', 'wages earned'),
         action: const T('देखें', 'See'),
         route: '/labour',
         tab: true,
@@ -109,7 +118,8 @@ List<TodayTask> todayTasks(HomeSummary h, {required bool helper, List<Order> ord
     if (k.toPay > 0)
       TodayTask(
         kind: TaskKind.pay,
-        title: T('${Fmt.inr(k.toPay)} देने हैं', '${Fmt.inr(k.toPay)} to pay'),
+        figure: Fmt.inr(k.toPay),
+        title: const T('देने हैं', 'to pay'),
         action: const T('देखें', 'See'),
         route: '/khata',
         tab: true,

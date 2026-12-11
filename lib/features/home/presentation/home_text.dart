@@ -1,20 +1,25 @@
 import '../../../core/l10n/app_strings.dart';
 
+/// Home is read at a glance: labels are one to three words. The longer `...Say` phrases are what TalkBack reads
+/// for a button whose visible label is short.
 abstract final class HomeText {
-  static const todo = T('आज क्या करना है?', 'What needs doing today?');
-  static const allClear = T('सब ठीक है। आज कुछ बाकी नहीं।', 'All clear. Nothing is waiting today.');
+  static const todo = T('आज के काम', 'Today');
+  static const allClear = T('सब ठीक है', 'All clear');
   static const allClearStamp = T('ठीक', 'OK');
   static const more = T('और देखें', 'Show more');
   static const less = T('कम दिखाएँ', 'Show less');
 
-  static const quick = T('जल्दी लिखें', 'Record quickly');
-  static const speak = T('बोलकर', 'Speak');
-  static const billPhoto = T('बिल फ़ोटो', 'Bill photo');
   static const sold = T('बेचा', 'Sold');
   static const made = T('बनाया', 'Made');
   static const stockIn = T('माल आया', 'Stock in');
   static const rollCall = T('हाज़िरी', 'Roll call');
   static const khata = T('खाता', 'Khata');
+  static const soldSay = T('बिक्री लिखें', 'Record a sale');
+  static const madeSay = T('बना माल लिखें', 'Record what you made');
+  static const stockInSay = T('आया माल लिखें', 'Record stock that came in');
+  static const expenseSay = T('ख़र्च लिखें', 'Record a cost');
+  static const khataSay = T('खाता खोलें', 'Open the khata');
+  static const rollCallSay = T('हाज़िरी लगाएँ', 'Take the roll call');
   static const pickSold = T('क्या बेचा?', 'What did you sell?');
   static const pickMade = T('क्या बनाया?', 'What did you make?');
   static const pickStockIn = T('कौन-सा माल आया?', 'Which material came in?');
@@ -25,38 +30,30 @@ abstract final class HomeText {
   static const money = T('लेना', 'To receive');
   static const toPay = T('देना', 'To pay');
   static const goods = T('तैयार माल', 'Ready goods');
-  static const rawLow = T('कच्चा माल कम', 'raw running low');
-  static const stockOk = T('स्टॉक ठीक है', 'Stock is fine');
   static const team = T('आज हाज़िर', 'Present today');
-  static const wagesDue = T('मज़दूरी', 'Wages');
-  static const addTeam = T('कारीगर जोड़ें', 'Add your workers');
-  static const orders = T('नई माँग', 'New requests');
-  static const running = T('चल रहे', 'in progress');
-  static const thisMonth = T('इस महीने', 'This month');
+  static const addTeam = T('कारीगर', 'Workers');
+  static const orders = T('नई माँग', 'New orders');
   static const gstDue = T('GST देना', 'GST to pay');
   static const monthProfit = T('इस महीने मुनाफ़ा', 'Profit this month');
   static const monthLoss = T('इस महीने घाटा', 'Loss this month');
   static const expense = T('ख़र्च', 'Cost');
-  static const everything = T('सब काम देखें', 'See everything Sutra does');
+  static const everything = T('सब काम देखें', 'See everything');
 
   // the two everyday hero buttons
   static const speakTitle = T('बोलिए', 'Speak');
-  static const speakHint = T('“आज 6 साड़ी बनी, 4 भेजी”', '“Made 6 sarees, sent 4”');
-  static const billHint = T('माल और GST अपने आप', 'Stock and GST, done');
+  static const speakSay = T('बोलकर लिखें', 'Speak to record');
+  static const billPhoto = T('बिल फ़ोटो', 'Bill photo');
+  static const billSay = T('बिल की फ़ोटो लें', 'Take a bill photo');
+  static const hear = T('सुनें: आज का हाल', 'Listen to today');
 
   // Sutra's AI desk: the order agents at work
   static const deskTitle = T('Sutra का AI दफ़्तर', 'Sutra’s AI desk');
-  static const deskSub = T('WhatsApp ऑर्डर: प्लान, दाम, मोलभाव, अपने आप', 'WhatsApp orders: planned, priced and bargained for you');
-  static const deskEmpty = T(
-    'कोई ख़रीदार WhatsApp पर ऑर्डर भेजे, तो Sutra के एजेंट लूम, माल और दाम देखकर जवाब देंगे, और मोलभाव भी करेंगे। आप बस मंज़ूर करें।',
-    'When a buyer orders on WhatsApp, Sutra’s agents check looms, stock and price, reply, and even bargain. You just approve.',
-  );
+  static const deskEmpty = T('WhatsApp ऑर्डर यहाँ आएँगे', 'WhatsApp orders show here');
   static const deskAll = T('सारे ऑर्डर', 'All orders');
-  static const deskNeedsYou = T('आपकी हाँ चाहिए', 'Needs your OK');
-  static String deskRunning(int n, bool hindi) => hindi ? '$n पर काम जारी' : '$n live';
-  static const deskHaggling = T('ख़रीदार से मोलभाव चल रहा है', 'Bargaining with the buyer');
-  static const deskDealReady = T('सौदा तैयार है, आपकी हाँ चाहिए', 'Deal ready · needs your OK');
-  static String deskAdvanceAsked(String amount, bool hindi) => hindi ? '$amount एडवांस माँगा · अभी नहीं आया' : 'Advance $amount asked · not paid yet';
-  static String deskAdvanceClaimed(String amount, bool hindi) =>
-      hindi ? 'ख़रीदार कहता है $amount एडवांस भेजा · UPI देखें' : 'Buyer says $amount advance paid · check your UPI';
+  static const deskNeedsYou = T('हाँ चाहिए', 'need your OK');
+  static String deskRunning(int n, bool hindi) => hindi ? '$n चालू' : '$n live';
+  static const deskHaggling = T('मोलभाव जारी', 'Bargaining');
+  static const deskDealReady = T('सौदा तैयार · हाँ करें', 'Deal ready · OK it');
+  static String deskAdvanceAsked(String amount, bool hindi) => hindi ? '$amount एडवांस बाकी' : '$amount advance due';
+  static String deskAdvanceClaimed(String amount, bool hindi) => hindi ? '$amount एडवांस आया? UPI देखें' : '$amount advance sent? Check UPI';
 }

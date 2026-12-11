@@ -13,7 +13,8 @@ import 'home_text.dart';
 
 const _shownAtFirst = 3;
 
-/// "What needs doing today?": the few things that matter, each with one button that does it.
+/// "Today": the few things that matter, at most three at first. Each row is a picture, a big number,
+/// two words and one button that does it.
 class TodayCard extends ConsumerStatefulWidget {
   const TodayCard({super.key, required this.tasks, required this.strings});
   final List<TodayTask> tasks;
@@ -52,6 +53,8 @@ class _TodayCardState extends ConsumerState<TodayCard> {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
             child: Row(
               children: [
+                const Icon(Icons.today_rounded, color: SutraColors.sindoor, size: 24),
+                const SizedBox(width: 8),
                 Expanded(child: Text(s.tr(HomeText.todo), style: SutraType.display(19))),
                 if (tasks.isNotEmpty) Text('${tasks.length}', style: SutraType.figure(19, color: SutraColors.sindoor)),
               ],
@@ -62,14 +65,21 @@ class _TodayCardState extends ConsumerState<TodayCard> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               child: Row(
                 children: [
-                  Expanded(child: Text(s.tr(HomeText.allClear), style: Theme.of(context).textTheme.bodyMedium)),
+                  const Icon(Icons.check_circle_rounded, color: SutraColors.neel, size: 28),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(s.tr(HomeText.allClear), style: Theme.of(context).textTheme.titleMedium)),
                   Stamp(s.tr(HomeText.allClearStamp), tone: Tone.ok),
                 ],
               ),
             ),
           for (final t in shown) _TaskRow(task: t, strings: s, onTap: () => _open(t)),
           if (tasks.length > _shownAtFirst)
-            TextButton(onPressed: () => setState(() => _all = !_all), child: Text(s.tr(_all ? HomeText.less : HomeText.more))),
+            TextButton.icon(
+              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(SutraSpace.minTouch)),
+              onPressed: () => setState(() => _all = !_all),
+              icon: Icon(_all ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+              label: Text(s.tr(_all ? HomeText.less : HomeText.more)),
+            ),
         ],
       ),
     );
@@ -95,31 +105,55 @@ class _TaskRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = task.urgent ? SutraColors.kumkum : SutraColors.neel;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 60),
-        padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: SutraColors.rule))),
-        child: Row(
-          children: [
-            Icon(_icon, color: color, size: 24),
-            const SizedBox(width: 12),
-            Expanded(child: Text(strings.tr(task.title), style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
-            const SizedBox(width: 8),
-            // looks like a button, but the whole row is the touch target
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: const BorderRadius.all(SutraRadius.sm)),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(strings.tr(task.action), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 13.5)),
-                  Icon(Icons.chevron_right_rounded, color: color, size: 18),
-                ],
-              ),
+    final text = Theme.of(context).textTheme;
+    final figure = task.figure;
+    // one button for TalkBack: "2 new orders, Answer"
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 64),
+            padding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: SutraColors.rule))),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
+                  child: Icon(_icon, color: color, size: 24),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (figure != null)
+                        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(figure, style: SutraType.figure(20, color: task.urgent ? color : SutraColors.ink))),
+                      Text(
+                        strings.tr(task.title),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: figure == null ? text.bodyMedium?.copyWith(fontWeight: FontWeight.w600) : text.bodySmall?.copyWith(color: SutraColors.ink),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // looks like a button, but the whole row is the touch target
+                Container(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(color: color, borderRadius: const BorderRadius.all(SutraRadius.sm)),
+                  child: Text(strings.tr(task.action), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

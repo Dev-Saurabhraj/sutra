@@ -9,7 +9,7 @@ import '../../guide/presentation/guide_controller.dart';
 import 'home_text.dart';
 
 /// The two things a maker does most, as the two biggest buttons on the page: speak a note, photograph a bill.
-/// A helper (munim) only gets the voice button; bills spend money.
+/// A picture and one word each, nothing to read. A helper (munim) only gets the voice button; bills spend money.
 class HeroActions extends ConsumerWidget {
   const HeroActions({super.key, required this.strings, required this.helper});
   final AppStrings strings;
@@ -19,16 +19,20 @@ class HeroActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = strings;
     void tried(String id) => ref.read(guideProvider.notifier).markTried(id);
-    final speak = _SpeakButton(
-      title: s.tr(HomeText.speakTitle),
-      hint: s.tr(HomeText.speakHint),
+    final speak = _HeroButton(
+      label: s.tr(HomeText.speakTitle),
+      say: s.tr(HomeText.speakSay),
+      icon: Icons.mic_rounded,
+      color: SutraColors.neel,
+      wide: true,
       onTap: () {
         tried('voice');
         context.go('/voice');
       },
     );
-    if (helper) return speak;
-    return IntrinsicHeight(
+    if (helper) return SizedBox(height: 120, child: speak);
+    return SizedBox(
+      height: 120,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -36,9 +40,11 @@ class HeroActions extends ConsumerWidget {
           const SizedBox(width: 10),
           Expanded(
             flex: 2,
-            child: _BillButton(
-              title: s.tr(HomeText.billPhoto),
-              hint: s.tr(HomeText.billHint),
+            child: _HeroButton(
+              label: s.tr(HomeText.billPhoto),
+              say: s.tr(HomeText.billSay),
+              icon: Icons.photo_camera_rounded,
+              color: SutraColors.sindoor,
               onTap: () {
                 tried('bill');
                 context.push('/bill');
@@ -51,91 +57,55 @@ class HeroActions extends ConsumerWidget {
   }
 }
 
-class _SpeakButton extends StatelessWidget {
-  const _SpeakButton({required this.title, required this.hint, required this.onTap});
-  final String title;
-  final String hint;
+/// A big filled button: a white disc with the picture, and one word under (or beside) it.
+class _HeroButton extends StatelessWidget {
+  const _HeroButton({required this.label, required this.say, required this.icon, required this.color, required this.onTap, this.wide = false});
+  final String label;
+
+  /// What TalkBack reads: the short label plus what the button does.
+  final String say;
+  final IconData icon;
+  final Color color;
   final VoidCallback onTap;
 
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: title,
-        child: Material(
-          color: SutraColors.neel,
-          borderRadius: const BorderRadius.all(SutraRadius.lg),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-              child: Row(
-                children: [
-                  Container(
-                    width: 54,
-                    height: 54,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                    child: const Icon(Icons.mic_rounded, color: SutraColors.neel, size: 30),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(title, style: SutraType.display(22, color: Colors.white)),
-                        const SizedBox(height: 2),
-                        Text(
-                          hint,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.88), height: 1.3),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-class _BillButton extends StatelessWidget {
-  const _BillButton({required this.title, required this.hint, required this.onTap});
-  final String title;
-  final String hint;
-  final VoidCallback onTap;
+  /// Picture beside the word (the speak button) rather than above it.
+  final bool wide;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: title,
-        child: Material(
-          color: SutraColors.sindoorWash,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(SutraRadius.lg),
-            side: BorderSide(color: Color(0x33B4441F)),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.document_scanner_outlined, color: SutraColors.sindoor, size: 28),
-                  const SizedBox(height: 8),
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: SutraType.display(16, color: SutraColors.sindoorDeep)),
-                  Text(hint, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
-                ],
-              ),
-            ),
+  Widget build(BuildContext context) {
+    final disc = Container(
+      width: wide ? 64 : 44,
+      height: wide ? 64 : 44,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+      child: Icon(icon, color: color, size: wide ? 36 : 26),
+    );
+    final word = Text(
+      label,
+      maxLines: wide ? 1 : 2,
+      overflow: TextOverflow.ellipsis,
+      textAlign: wide ? TextAlign.start : TextAlign.center,
+      style: SutraType.display(wide ? 26 : 17, color: Colors.white),
+    );
+    return Semantics(
+      button: true,
+      label: say,
+      excludeSemantics: true,
+      child: Material(
+        color: color,
+        borderRadius: const BorderRadius.all(SutraRadius.lg),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: wide
+                // the one word shrinks rather than cuts off on a narrow phone
+                ? Row(children: [disc, const SizedBox(width: 14), Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: word))])
+                : Column(mainAxisAlignment: MainAxisAlignment.center, children: [disc, const SizedBox(height: 6), Flexible(child: word)]),
           ),
         ),
-      );
+      ),
+    );
+  }
 }

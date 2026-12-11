@@ -27,12 +27,12 @@ import 'home_text.dart';
 import 'quick_actions.dart';
 import 'today_card.dart';
 
-/// "Aaj": one question answered top to bottom.
+/// "Aaj": read at a glance, pictures and big numbers rather than sentences.
 ///  1. The two biggest buttons: speak a note, photograph a bill.
 ///  2. Sutra's AI desk: the WhatsApp orders the agents are handling (live).
-///  3. What needs doing today? (a short list, each row one button)
-///  4. Record something quickly (one row of everyday entries)
-///  5. My business (one number per tile)
+///  3. Today: at most three jobs, each a picture, a number and one button.
+///  4. One row of round buttons for the other everyday entries.
+///  5. My business (one number per tile).
 ///  6. For a new user: the five things to learn first.
 /// Everything else lives in "All" in the bottom bar, so home never grows past one thumb-scroll.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -79,19 +79,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 AgentDesk(strings: s),
                 const SizedBox(height: 12),
                 TodayCard(tasks: todayTasks(h, helper: helper, orders: ref.watch(homeOrdersProvider).valueOrNull ?? const []), strings: s),
-                _Heading(s.tr(HomeText.quick)),
+                const SizedBox(height: 16),
                 QuickActions(strings: s, helper: helper, trader: h.flow.isTrader),
                 _Heading(s.tr(HomeText.business)),
                 BusinessTiles(home: h, strings: s, helper: helper),
                 const SizedBox(height: 14),
                 const StarterCard(),
-                const SizedBox(height: 6),
-                Center(
-                  child: TextButton.icon(
-                    onPressed: () => context.go('/all'),
-                    icon: const Icon(Icons.apps_rounded),
-                    label: Text(s.tr(HomeText.everything)),
-                  ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(SutraSpace.minTouch + 4)),
+                  onPressed: () => context.go('/all'),
+                  icon: const Icon(Icons.apps_rounded),
+                  label: Text(s.tr(HomeText.everything)),
                 ),
               ],
             ),
@@ -141,7 +140,7 @@ class _HelperBanner extends ConsumerWidget {
   }
 }
 
-/// Greeting with the producer's own trade, alive — compact, so today's work is visible without scrolling.
+/// Greeting with the producer's own trade, alive: one short row, so the big buttons sit near the top.
 class _Greeting extends ConsumerWidget {
   const _Greeting({required this.home, required this.strings});
   final HomeSummary home;
@@ -159,44 +158,36 @@ class _Greeting extends ConsumerWidget {
         ),
         child: Column(
           children: [
-            IntrinsicHeight(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  SizedBox.square(dimension: 64, child: IndustryArt(p.industry.key)),
+                  const SizedBox(width: 6),
                   Expanded(
-                    flex: 7,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 4, 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(strings.pick(home.greeting.hi, home.greeting.en), style: SutraType.display(22), maxLines: 1, overflow: TextOverflow.ellipsis),
-                          Text(p.businessName, style: Theme.of(context).textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          const SizedBox(height: 8),
-                          ListenChip(
-                            label: strings.listen,
-                            onTap: () => ref.read(speakerProvider).say(strings.pick(home.spoken.hi, home.spoken.en), hindi: strings.isHindi),
-                          ),
-                        ],
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(strings.pick(home.greeting.hi, home.greeting.en), style: SutraType.display(22), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(p.businessName, style: Theme.of(context).textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ],
                     ),
                   ),
-                  Expanded(
-                    flex: 4,
-                    child: Padding(padding: const EdgeInsets.fromLTRB(0, 8, 4, 4), child: Center(child: SizedBox(height: 100, child: IndustryArt(p.industry.key)))),
+                  IconButton(
+                    tooltip: strings.tr(HomeText.hear),
+                    style: IconButton.styleFrom(backgroundColor: SutraColors.neelWash, foregroundColor: SutraColors.neel, minimumSize: const Size.square(SutraSpace.minTouch)),
+                    icon: const Icon(Icons.volume_up_rounded),
+                    onPressed: () => ref.read(speakerProvider).say(strings.pick(home.spoken.hi, home.spoken.en), hindi: strings.isHindi),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 12, top: 12),
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: Semantics(
-                        button: true,
-                        label: strings.profileTitle,
-                        child: GestureDetector(
-                          onTap: helper ? null : () => context.go('/profile'),
-                          child: InitialsBadge(name: p.name, color: hexColor(p.avatarColor), size: 40),
-                        ),
+                  const SizedBox(width: 6),
+                  Semantics(
+                    button: !helper,
+                    label: strings.profileTitle,
+                    child: GestureDetector(
+                      onTap: helper ? null : () => context.go('/profile'),
+                      child: SizedBox.square(
+                        dimension: SutraSpace.minTouch,
+                        child: Center(child: InitialsBadge(name: p.name, color: hexColor(p.avatarColor), size: 44)),
                       ),
                     ),
                   ),

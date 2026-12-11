@@ -24,8 +24,8 @@ final homeOrdersProvider = FutureProvider.autoDispose<List<Order>>((ref) async {
   return [...fresh, ...active];
 });
 
-/// "Sutra's AI desk": the order agents at work, on the home page. Each row is one order with the latest thing
-/// Sutra (or the buyer) said; a new WhatsApp order shows up here by itself within a few seconds.
+/// "Sutra's AI desk": the order agents at work, on the home page. Each row is one order: the buyer, how many, the
+/// stage, and one line on where it stands. A new WhatsApp order shows up here by itself within a few seconds.
 class AgentDesk extends ConsumerStatefulWidget {
   const AgentDesk({super.key, required this.strings});
   final AppStrings strings;
@@ -55,7 +55,6 @@ class _AgentDeskState extends ConsumerState<AgentDesk> {
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
-    final text = Theme.of(context).textTheme;
     final orders = ref.watch(homeOrdersProvider);
     // keep showing the last list while a refresh is in flight, so the card never flickers
     // only the orders Sutra's agents look after: a marketplace inquiry or a walk-in sale is not theirs
@@ -72,69 +71,14 @@ class _AgentDeskState extends ConsumerState<AgentDesk> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(colors: [Color(0xFFFBEDE7), Color(0xFFFFFDF9)], begin: Alignment.centerLeft, end: Alignment.centerRight),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: SutraColors.sindoor, shape: BoxShape.circle),
-                  child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 22),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s.tr(HomeText.deskTitle), style: SutraType.display(17)),
-                      Text(s.tr(HomeText.deskSub), maxLines: 2, overflow: TextOverflow.ellipsis, style: text.bodySmall),
-                    ],
-                  ),
-                ),
-                if (live > 0) ...[
-                  const SizedBox(width: 8),
-                  _Count(label: HomeText.deskRunning(live, s.isHindi)),
-                ],
-              ],
-            ),
-          ),
+          _Header(title: s.tr(HomeText.deskTitle), live: live > 0 ? HomeText.deskRunning(live, s.isHindi) : null),
           if (list == null)
             const Padding(padding: EdgeInsets.all(18), child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))))
           else if (list.isEmpty)
-            Padding(padding: const EdgeInsets.fromLTRB(14, 10, 14, 14), child: Text(s.tr(HomeText.deskEmpty), style: text.bodyMedium?.copyWith(height: 1.4)))
+            _Empty(text: s.tr(HomeText.deskEmpty))
           else ...[
-            for (final o in list.take(3)) _DeskRow(order: o, strings: s),
-            InkWell(
-              onTap: () => context.push('/orders'),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 10, 12),
-                child: Row(
-                  children: [
-                    if (waiting > 0) ...[
-                      const Icon(Icons.circle, size: 9, color: SutraColors.sindoor),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          '$waiting ${s.tr(HomeText.deskNeedsYou)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.labelMedium?.copyWith(color: SutraColors.sindoorDeep, fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                    ] else
-                      const Spacer(),
-                    Text(s.tr(HomeText.deskAll), style: text.labelLarge?.copyWith(color: SutraColors.neel, fontWeight: FontWeight.w800)),
-                    const Icon(Icons.chevron_right_rounded, color: SutraColors.neel),
-                  ],
-                ),
-              ),
-            ),
+            for (final o in list.take(_shown)) _DeskRow(order: o, strings: s),
+            _Footer(waiting: waiting, strings: s),
           ],
         ],
       ),
@@ -142,19 +86,116 @@ class _AgentDeskState extends ConsumerState<AgentDesk> {
   }
 }
 
-class _Count extends StatelessWidget {
-  const _Count({required this.label});
+/// Two orders are enough to see the agents at work; the rest are one tap away.
+const _shown = 2;
+
+class _Header extends StatelessWidget {
+  const _Header({required this.title, required this.live});
+  final String title;
+
+  /// "2 live", shown only while the agents are working on something.
+  final String? live;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        color: SutraColors.sindoorWash,
+        padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(color: SutraColors.sindoor, shape: BoxShape.circle),
+              child: const Icon(Icons.forum_rounded, color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(title, style: SutraType.display(17))),
+            if (live != null) ...[const SizedBox(width: 8), _Live(label: live!)],
+          ],
+        ),
+      );
+}
+
+/// A green dot and "2 live": the agents are busy right now.
+class _Live extends StatelessWidget {
+  const _Live({required this.label});
   final String label;
 
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: const BoxDecoration(color: SutraColors.neelWash, borderRadius: BorderRadius.all(Radius.circular(20))),
-        child: Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: SutraColors.neelDeep, fontWeight: FontWeight.w800)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.circle, size: 9, color: SutraColors.neel),
+            const SizedBox(width: 5),
+            Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: SutraColors.neelDeep, fontWeight: FontWeight.w800)),
+          ],
+        ),
       );
 }
 
-/// One order: who, how many, the stage, and the last line Sutra (or the buyer) wrote.
+class _Empty extends StatelessWidget {
+  const _Empty({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        child: Row(
+          children: [
+            const Icon(Icons.chat_outlined, color: SutraColors.inkSoft, size: 26),
+            const SizedBox(width: 10),
+            Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: SutraColors.inkSoft))),
+          ],
+        ),
+      );
+}
+
+/// "1 need your OK · All orders >": a full-width 48 dp link to the orders screen.
+class _Footer extends StatelessWidget {
+  const _Footer({required this.waiting, required this.strings});
+  final int waiting;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = strings;
+    final text = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: () => context.push('/orders'),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: SutraSpace.minTouch),
+        padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: SutraColors.rule))),
+        child: Row(
+          children: [
+            if (waiting > 0) ...[
+              const Icon(Icons.circle, size: 9, color: SutraColors.sindoor),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '$waiting ${s.tr(HomeText.deskNeedsYou)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelLarge?.copyWith(color: SutraColors.sindoorDeep, fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ] else
+              const Spacer(),
+            Text(s.tr(HomeText.deskAll), style: text.labelLarge?.copyWith(color: SutraColors.neel, fontWeight: FontWeight.w800)),
+            const Icon(Icons.chevron_right_rounded, color: SutraColors.neel),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One order: who, the stage, the size, and one line on where it stands (or the last thing said).
 class _DeskRow extends StatelessWidget {
   const _DeskRow({required this.order, required this.strings});
   final Order order;
@@ -168,9 +209,13 @@ class _DeskRow extends StatelessWidget {
     final (stamp, tone) = stageStamp(s, o.stage);
     final m = o.lastMessage;
     final status = _status(s, o);
+    final line = status ?? m?.shown(s.isHindi).replaceFirst(RegExp(r'^🤖\s*'), '');
+    // the owner's own words or Sutra's: ink; the buyer's: softer, with a chat bubble
+    final ours = status != null || (m?.fromSutra ?? false);
     return InkWell(
       onTap: () => context.push('/order/${o.code}'),
       child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
         padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: SutraColors.rule))),
         child: Column(
@@ -178,45 +223,26 @@ class _DeskRow extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    o.buyer?.business ?? o.party,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleSmall,
-                  ),
-                ),
+                Expanded(child: Text(o.buyer?.business ?? o.party, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleSmall)),
+                const SizedBox(width: 8),
+                // the deal size is what matters at a glance (the pieces are on the order)
+                Text(Fmt.inr(o.value), semanticsLabel: '${Fmt.inr(o.value)}, ${o.qty} ${s.tr(OrderText.pieces)}', style: text.labelLarge?.copyWith(color: SutraColors.ink, fontWeight: FontWeight.w800)),
                 const SizedBox(width: 8),
                 Stamp(stamp, tone: tone, size: 9),
               ],
             ),
-            const SizedBox(height: 2),
-            Text(
-              '${Fmt.inr(o.value)} · ${o.qty} ${s.tr(OrderText.pieces)} · ${s.pick(o.product.nameHi, o.product.name).split(':').first.trim()}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text.bodySmall,
-            ),
-            if (status != null || m != null) ...[
-              const SizedBox(height: 6),
+            if (line != null) ...[
+              const SizedBox(height: 4),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: Icon(
-                      status != null || m!.fromSutra ? Icons.auto_awesome_rounded : (m.fromBuyer ? Icons.chat_bubble_outline_rounded : Icons.reply_rounded),
-                      size: 14,
-                      color: status != null || m!.fromSutra ? SutraColors.sindoor : SutraColors.inkSoft,
-                    ),
-                  ),
+                  Icon(ours ? Icons.circle : Icons.chat_bubble_outline_rounded, size: ours ? 9 : 14, color: ours ? SutraColors.sindoor : SutraColors.inkSoft),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      status ?? m!.shown(s.isHindi).replaceFirst(RegExp(r'^🤖\s*'), ''),
-                      maxLines: 2,
+                      line,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall?.copyWith(color: status != null || m!.fromSutra ? SutraColors.ink : SutraColors.inkSoft, height: 1.35),
+                      style: text.bodyMedium?.copyWith(color: ours ? SutraColors.ink : SutraColors.inkSoft, fontWeight: ours ? FontWeight.w600 : null),
                     ),
                   ),
                 ],
