@@ -10,8 +10,18 @@ import 'package:sutra/features/guide/presentation/features_screen.dart';
 import 'package:sutra/features/guide/presentation/guide_controller.dart';
 import 'package:sutra/features/home/data/home_repository.dart';
 import 'package:sutra/features/home/domain/home_models.dart';
+import 'package:sutra/features/home/presentation/agent_desk.dart';
 import 'package:sutra/features/home/presentation/home_screen.dart';
 import 'package:sutra/features/home/domain/today_tasks.dart';
+import 'package:sutra/features/orders/domain/order_models.dart';
+
+/// An order the agents are handling, as the order list API returns it.
+Order _agentOrder() => Order.fromJson({
+      'code': 'SUT-1227', 'status': 'QUOTED', 'qty': 500, 'rate': 3380, 'createdAt': '2026-12-12T08:00:00Z', 'wantedBy': '2026-12-30T00:00:00Z',
+      'product': {'id': 'p1', 'name': 'Chanderi Silk-Cotton Saree', 'nameHi': 'चंदेरी सिल्क-कॉटन साड़ी', 'palette': 'neel', 'imageUrl': null, 'price': 3070, 'stock': 35},
+      'buyer': {'name': 'Saanjh', 'business': 'Saanjh Studio', 'city': 'Mumbai', 'phone': null},
+      'lastMessage': {'text': '🤖 Sutra ने मोलभाव किया', 'textHi': '🤖 Sutra ने मोलभाव किया: ₹3,380 पर तय', 'textEn': 'Deal ✅ 500 at ₹3,380/pc', 'sender': 'SUTRA'},
+    });
 
 HomeSummary _home({int newRequests = 0, int rawLow = 0, double toReceive = 0, double toPay = 0, double wageDue = 0, double overdue = 0, int gstIssues = 0, bool trader = false, List<Map<String, dynamic>> alerts = const []}) =>
     HomeSummary.fromJson({
@@ -167,16 +177,21 @@ void main() {
         sharedPrefsProvider.overrideWithValue(prefs),
         featureAudienceProvider.overrideWithValue(const FeatureAudience()),
         homeProvider.overrideWith((ref) async => home),
+        homeOrdersProvider.overrideWith((ref) async => [_agentOrder()]),
       ],
       child: const MaterialApp(home: HomeScreen()),
     ));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
+    expect(find.text('बोलिए'), findsOneWidget); // the big speak button
+    expect(find.text('बिल फ़ोटो'), findsOneWidget); // and the bill photo beside it
+    expect(find.text('Sutra का AI दफ़्तर'), findsOneWidget); // the agents' desk, with the live order
+    expect(find.text('Saanjh Studio'), findsOneWidget);
+    expect(find.textContaining('₹3,380 पर तय'), findsOneWidget);
     expect(find.text('आज क्या करना है?'), findsOneWidget);
     expect(find.text('जवाब दें'), findsOneWidget); // first task: answer the buyers
     expect(find.text('और देखें'), findsOneWidget); // more than three tasks fold away
-    expect(find.text('बिल फ़ोटो'), findsOneWidget);
     expect(find.text('पहले ये 5 काम सीखें'), findsOneWidget);
   });
 
@@ -195,6 +210,7 @@ void main() {
           sharedPrefsProvider.overrideWithValue(store),
           featureAudienceProvider.overrideWithValue(FeatureAudience(helper: prefs.containsKey('sutra.helper.on'))),
           homeProvider.overrideWith((ref) async => home),
+          homeOrdersProvider.overrideWith((ref) async => <Order>[]),
         ],
         child: const MaterialApp(home: HomeScreen()),
       ));

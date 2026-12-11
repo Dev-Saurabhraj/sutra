@@ -20,16 +20,20 @@ import '../../shell/reach.dart';
 import '../data/home_repository.dart';
 import '../domain/home_models.dart';
 import '../domain/today_tasks.dart';
+import 'agent_desk.dart';
 import 'business_tiles.dart';
+import 'hero_actions.dart';
 import 'home_text.dart';
 import 'quick_actions.dart';
 import 'today_card.dart';
 
 /// "Aaj": one question answered top to bottom.
-///  1. What needs doing today? (a short list, each row one button)
-///  2. Record something quickly (big buttons for the everyday entries)
-///  3. My business (one number per tile)
-///  4. For a new user: the five things to learn first.
+///  1. The two biggest buttons: speak a note, photograph a bill.
+///  2. Sutra's AI desk: the WhatsApp orders the agents are handling (live).
+///  3. What needs doing today? (a short list, each row one button)
+///  4. Record something quickly (one row of everyday entries)
+///  5. My business (one number per tile)
+///  6. For a new user: the five things to learn first.
 /// Everything else lives in "All" in the bottom bar, so home never grows past one thumb-scroll.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -56,7 +60,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: SafeArea(
         child: RefreshIndicator(
           color: SutraColors.sindoor,
-          onRefresh: () => ref.refresh(homeProvider.future),
+          onRefresh: () {
+            ref.invalidate(homeOrdersProvider);
+            return ref.refresh(homeProvider.future);
+          },
           child: AsyncView<HomeSummary>(
             value: ref.watch(homeProvider),
             strings: s,
@@ -66,7 +73,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               children: [
                 if (helper) ...[const _HelperBanner(), const SizedBox(height: 12)],
                 _Greeting(home: h, strings: s),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
+                HeroActions(strings: s, helper: helper),
+                const SizedBox(height: 12),
+                AgentDesk(strings: s),
+                const SizedBox(height: 12),
                 TodayCard(tasks: todayTasks(h, helper: helper), strings: s),
                 _Heading(s.tr(HomeText.quick)),
                 QuickActions(strings: s, helper: helper, trader: h.flow.isTrader),

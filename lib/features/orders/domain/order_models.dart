@@ -98,10 +98,17 @@ class OrderBuyer {
 }
 
 class LastMessage {
-  const LastMessage({required this.text, required this.textHi, required this.fromBuyer});
+  const LastMessage({required this.text, required this.textHi, required this.fromBuyer, this.fromSutra = false, this.textEn});
   final String text;
   final String? textHi;
+  final String? textEn;
+
+  /// In the reader's language when we have it, else as written.
+  String shown(bool hindi) => hindi ? (textHi ?? text) : (textEn ?? text);
   final bool fromBuyer;
+
+  /// Written by Sutra's agents (sender SUTRA).
+  final bool fromSutra;
 }
 
 class Order {
@@ -124,9 +131,22 @@ class Order {
     this.lastMessage,
     this.advance,
     this.vehicleNo,
+    this.parentCode,
+    this.quoteNote,
   });
 
   final String code;
+
+  /// Orders made together share this: "REQ-…" (buyer split), "BULK-…" (cluster split), "DEAL-<code>" (agents shared work).
+  final String? parentCode;
+  final String? quoteNote;
+
+  /// AG2: a deal the agents shared with cluster weavers. The main order's code follows "DEAL-".
+  bool get isDeal => parentCode?.startsWith('DEAL-') ?? false;
+  String? get dealMainCode => isDeal ? parentCode!.substring(5) : null;
+
+  /// A partner's work order has no buyer: the business that asked for it is in the note ("… for Kushwaha Handloom (order …").
+  String? get askedBy => RegExp(r' for (.+?) \(order ').firstMatch(quoteNote ?? '')?.group(1);
   final OrderStage stage;
   final int qty;
   final double rate;
@@ -148,7 +168,7 @@ class Order {
   double get value => qty * rate;
 
   /// Who to show: the buyer's business, or a walk-in / agent sale.
-  String get party => buyer == null ? '—' : '${buyer!.business}, ${buyer!.city}';
+  String get party => buyer != null ? '${buyer!.business}, ${buyer!.city}' : (askedBy ?? '—');
 
   factory Order.fromJson(Map<String, dynamic> j) {
     final m = j['lastMessage'] as Map<String, dynamic>?;
@@ -170,7 +190,17 @@ class Order {
       hasDispatchPhoto: j['hasDispatchPhoto'] as bool? ?? false,
       advance: AdvanceInfo.fromJson(j['advance']),
       vehicleNo: j['vehicleNo'] as String?,
-      lastMessage: m == null ? null : LastMessage(text: m['text'] as String, textHi: m['textHi'] as String?, fromBuyer: m['sender'] == 'BUYER'),
+      parentCode: j['parentCode'] as String?,
+      quoteNote: j['quoteNote'] as String?,
+      lastMessage: m == null
+          ? null
+          : LastMessage(
+              text: m['text'] as String,
+              textHi: m['textHi'] as String?,
+              textEn: m['textEn'] as String?,
+              fromBuyer: m['sender'] == 'BUYER',
+              fromSutra: m['sender'] == 'SUTRA',
+            ),
     );
   }
 }

@@ -16,7 +16,7 @@ import '../../inventory/presentation/inventory_sheets.dart';
 import '../../profit/presentation/expense_sheet.dart';
 import 'home_text.dart';
 
-/// The everyday entries, one tap from home: speak, photograph a bill, sold, made, stock in, roll call.
+/// The everyday entries, one tap from home: sold, made, stock in, cost (traders: sold, cost, khata, roll call).
 /// Each opens the same sheet the Goods screen uses, so there is one way to do a thing, reachable from two places.
 class QuickActions extends ConsumerWidget {
   const QuickActions({super.key, required this.strings, required this.helper, required this.trader});
@@ -28,16 +28,8 @@ class QuickActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = strings;
     void tried(String id) => ref.read(guideProvider.notifier).markTried(id);
+    // speaking and bill photos are the big buttons above; this is one clean row of the other everyday entries
     final actions = <_Action>[
-      _Action(Icons.mic_rounded, HomeText.speak, SutraColors.neel, () {
-        tried('voice');
-        context.go('/voice');
-      }),
-      if (!helper)
-        _Action(Icons.photo_camera_outlined, HomeText.billPhoto, SutraColors.sindoor, () {
-          tried('bill');
-          context.push('/bill');
-        }),
       _Action(Icons.sell_outlined, HomeText.sold, SutraColors.haldiDeep, () => _pick(context, tried, _Pick.sold)),
       if (!trader) _Action(Icons.handyman_outlined, HomeText.made, SutraColors.neelDeep, () => _pick(context, tried, _Pick.made)),
       if (!trader) _Action(Icons.move_to_inbox_outlined, HomeText.stockIn, SutraColors.sindoorDeep, () => _pick(context, tried, _Pick.stockIn)),
@@ -47,16 +39,16 @@ class QuickActions extends ConsumerWidget {
           showExpenseSheet(context);
         }),
       if (!helper)
-        _Action(Icons.how_to_reg_outlined, HomeText.rollCall, SutraColors.neel, () {
-          tried('team');
-          context.go('/labour');
-        }),
-      if (!helper)
         _Action(Icons.menu_book_outlined, HomeText.khata, SutraColors.sindoorDeep, () {
           tried('khata');
           context.go('/khata');
         }),
-    ];
+      if (!helper)
+        _Action(Icons.how_to_reg_outlined, HomeText.rollCall, SutraColors.neel, () {
+          tried('team');
+          context.go('/labour');
+        }),
+    ].take(4).toList();
     return LayoutBuilder(
       builder: (context, box) {
         const gap = 10.0;

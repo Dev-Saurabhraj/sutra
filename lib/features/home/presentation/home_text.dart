@@ -38,4 +38,20 @@ abstract final class HomeText {
   static const monthLoss = T('इस महीने घाटा', 'Loss this month');
   static const expense = T('ख़र्च', 'Cost');
   static const everything = T('सब काम देखें', 'See everything Sutra does');
+
+  // the two everyday hero buttons
+  static const speakTitle = T('बोलिए', 'Speak');
+  static const speakHint = T('“आज 6 साड़ी बनी, 4 जयपुर भेजी”', '“Made 6 sarees today, sent 4 to Jaipur”');
+  static const billHint = T('माल और GST अपने आप', 'Stock and GST, done');
+
+  // Sutra's AI desk: the order agents at work
+  static const deskTitle = T('Sutra का AI दफ़्तर', 'Sutra’s AI desk');
+  static const deskSub = T('WhatsApp ऑर्डर: प्लान, दाम, मोलभाव, अपने आप', 'WhatsApp orders: planned, priced and bargained for you');
+  static const deskEmpty = T(
+    'कोई ख़रीदार WhatsApp पर ऑर्डर भेजे, तो Sutra के एजेंट लूम, माल और दाम देखकर जवाब देंगे, और मोलभाव भी करेंगे। आप बस मंज़ूर करें।',
+    'When a buyer orders on WhatsApp, Sutra’s agents check looms, stock and price, reply, and even bargain. You just approve.',
+  );
+  static const deskAll = T('सारे ऑर्डर', 'All orders');
+  static const deskNeedsYou = T('आपकी हाँ चाहिए', 'Needs your OK');
+  static String deskRunning(int n, bool hindi) => hindi ? '$n चल रहे' : '$n running';
 }

@@ -21,6 +21,15 @@ abstract final class OrderText {
   // shared request (cluster split)
   static const sharedTitle = T('मिलकर बनने वाली माँग', 'Shared request');
   static const sharedSub = T('ख़रीदार ने यह माँग क्लस्टर के कई कारीगरों में बाँटी है। बाकी हिस्से:', 'The buyer split this request across the cluster. The other parts:');
+  // AG2 deal desk: the agents shared part of one order with cluster weavers
+  static const dealHelpTitle = T('क्लस्टर के बुनकर साथ', 'Cluster weavers help');
+  static const dealHelpSub = T('पूरा ऑर्डर समय पर हो, इसलिए Sutra ने कुछ हिस्सा क्लस्टर के बुनकरों को दिया। ये पीस इसी ऑर्डर में गिने हैं:', 'To deliver on time, Sutra gave part of this order to weavers in your cluster. Their pieces are part of this order:');
+  static const dealPartTitle = T('बड़े ऑर्डर का हिस्सा', 'Part of a bigger order');
+  static const dealPlanTitle = T('Sutra का तय प्लान', 'Plan agreed by Sutra');
+  static const dealOnPlan = T('तय प्लान पर', 'On the agreed plan');
+  static const dealOwnLooms = T('आपके लूम', 'Your looms');
+  static const dealClusterLooms = T('क्लस्टर के बुनकर', 'Cluster weavers');
+  static const dealPartSub = T('Sutra ने आपके ख़ाली लूम देखकर यह हिस्सा भेजा। पूरा ऑर्डर और बाकी बुनकर:', 'Sutra sent you this part for your free looms. The whole order and the other weavers:');
 
   // can I deliver
   static const canDeliver = T('क्या समय पर दे पाएँगे?', 'Can you deliver in time?');

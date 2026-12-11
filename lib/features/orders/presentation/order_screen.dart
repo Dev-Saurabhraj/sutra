@@ -58,7 +58,11 @@ class OrderScreen extends ConsumerWidget {
                         children: [
                           _Header(order: d.order, strings: s),
                           if (d.group.isNotEmpty) ...[const SizedBox(height: 14), _SharedRequest(order: d.order, group: d.group, strings: s)],
-                          if (d.plan != null) ...[const SizedBox(height: 14), _PlanCard(plan: d.plan!, strings: s)],
+                          // AG2: a deal shared with cluster weavers shows the agreed plan; own looms alone would understate it
+                          if (_DealPlanCard.applies(d.order))
+                            ...[const SizedBox(height: 14), _DealPlanCard(order: d.order, group: d.group, strings: s)]
+                          else if (d.plan != null)
+                            ...[const SizedBox(height: 14), _PlanCard(plan: d.plan!, strings: s)],
                           if (d.price != null && d.order.stage.index <= OrderStage.making.index) ...[
                             const SizedBox(height: 14),
                             PriceFloorCard(price: d.price!, strings: s),
@@ -159,16 +163,76 @@ class _SharedRequest extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = strings;
-    final total = order.qty + group.fold(0, (a, g) => a + g.qty);
+    final others = group.fold(0, (a, g) => a + g.qty);
+    final String title;
+    final String sub;
+    if (order.isDeal) {
+      // AG2: the partners' pieces are part of the main order, not added to it
+      final isMain = order.code == order.dealMainCode;
+      final whole = isMain ? order.qty : group.where((g) => g.code == order.dealMainCode).firstOrNull?.qty ?? order.qty;
+      final shared = isMain ? others : order.qty;
+      title = '${s.tr(isMain ? OrderText.dealHelpTitle : OrderText.dealPartTitle)} · $shared/$whole ${s.tr(OrderText.pieces)}';
+      sub = s.tr(isMain ? OrderText.dealHelpSub : OrderText.dealPartSub);
+    } else {
+      title = '${s.tr(OrderText.sharedTitle)} · ${order.qty}/${order.qty + others} ${s.tr(OrderText.pieces)}';
+      sub = s.tr(OrderText.sharedSub);
+    }
     return LedgerCard(
       padding: const EdgeInsets.fromLTRB(36, 10, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${s.tr(OrderText.sharedTitle)} · ${order.qty}/$total ${s.tr(OrderText.pieces)}', style: Theme.of(context).textTheme.titleSmall),
-          Text(s.tr(OrderText.sharedSub), style: Theme.of(context).textTheme.bodySmall),
+          Text(title, style: Theme.of(context).textTheme.titleSmall),
+          Text(sub, style: Theme.of(context).textTheme.bodySmall),
           for (final (i, g) in group.indexed)
             LedgerLine(label: g.maker, sub: g.code, value: Text('${g.qty}', style: SutraType.figure(15)), last: i == group.length - 1),
+        ],
+      ),
+    );
+  }
+}
+
+/// AG2: the delivery plan the agents agreed: how many by the buyer's date, when all of it, and who weaves what.
+class _DealPlanCard extends StatelessWidget {
+  const _DealPlanCard({required this.order, required this.group, required this.strings});
+  final Order order;
+  final List<GroupPart> group;
+  final AppStrings strings;
+
+  /// Only the main order of a deal, once the deal recorded its promise.
+  static bool applies(Order o) =>
+      o.isDeal && o.code == o.dealMainCode && o.promisedQtyByWanted != null && o.fullDate != null && o.stage.index < OrderStage.dispatched.index;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = strings;
+    final o = order;
+    final hindi = s.isHindi;
+    final onTime = o.promisedQtyByWanted!;
+    final partners = group.fold(0, (a, g) => a + g.qty);
+    final (verdict, tone) = onTime >= o.qty ? (s.tr(OrderText.yesInTime), Tone.ok) : (s.tr(OrderText.dealOnPlan), Tone.low);
+    return LedgerCard(
+      padding: const EdgeInsets.fromLTRB(36, 14, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(s.tr(OrderText.dealPlanTitle), style: SutraType.display(17))),
+              Stamp(verdict, tone: tone, thunk: true, size: 11),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (o.wantedBy != null)
+            LedgerLine(
+              label: '${s.tr(OrderText.byWanted)} ${Fmt.shortDate(o.wantedBy!, hindi: hindi)}',
+              value: Text('$onTime/${o.qty}', style: SutraType.figure(16, color: SutraColors.neel)),
+            ),
+          LedgerLine(label: s.tr(OrderText.allBy), value: Text(Fmt.shortDate(o.fullDate!, hindi: hindi), style: SutraType.figure(16))),
+          if (partners > 0) ...[
+            LedgerLine(label: s.tr(OrderText.dealOwnLooms), value: Text('${o.qty - partners}', style: SutraType.figure(16))),
+            LedgerLine(label: s.tr(OrderText.dealClusterLooms), value: Text('$partners', style: SutraType.figure(16, color: SutraColors.neel)), last: true),
+          ],
         ],
       ),
     );
