@@ -90,6 +90,8 @@ class _HeroButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: say,
+      // excludeSemantics hides the InkWell's own tap from TalkBack: give the double-tap here
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: color,

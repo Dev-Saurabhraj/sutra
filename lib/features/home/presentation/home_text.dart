@@ -45,6 +45,7 @@ abstract final class HomeText {
   static const billPhoto = T('बिल फ़ोटो', 'Bill photo');
   static const billSay = T('बिल की फ़ोटो लें', 'Take a bill photo');
   static const hear = T('सुनें: आज का हाल', 'Listen to today');
+  static const listen = T('सुनें', 'Listen');
 
   // Sutra's AI desk: the order agents at work
   static const deskTitle = T('Sutra का AI दफ़्तर', 'Sutra’s AI desk');
@@ -53,6 +54,10 @@ abstract final class HomeText {
   static const deskNeedsYou = T('हाँ चाहिए', 'need your OK');
   static String deskRunning(int n, bool hindi) => hindi ? '$n चालू' : '$n live';
   static const deskHaggling = T('मोलभाव जारी', 'Bargaining');
+  static const deskPaidClosed = T('पैसा मिला · पूरा', 'Paid · closed');
+  static const deskNoDeal = T('सौदा नहीं हुआ', 'No deal');
+  static const deskClosed = T('पूरा हुआ', 'Closed');
+  static const deskStopped = T('रुका · खोलकर देखें', 'Stopped · open it');
   static const deskDealReady = T('सौदा तैयार · हाँ करें', 'Deal ready · OK it');
   static String deskAdvanceAsked(String amount, bool hindi) => hindi ? '$amount एडवांस बाकी' : '$amount advance due';
   static String deskAdvanceClaimed(String amount, bool hindi) => hindi ? '$amount एडवांस आया? UPI देखें' : '$amount advance sent? Check UPI';

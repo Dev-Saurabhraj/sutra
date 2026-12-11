@@ -258,6 +258,15 @@ class _DeskRow extends StatelessWidget {
 /// Where the agents stand, in the owner's words, when the last chat line would be meant for the buyer.
 String? _status(AppStrings s, Order o) {
   final a = o.advance;
+  // the agents are finished with it: say how it ended, not the last thing the buyer was told
+  if (o.agentStatus == 'FAILED') return s.tr(HomeText.deskStopped);
+  if (o.agentStatus == 'DONE') {
+    return s.tr(switch (o.stage) {
+      OrderStage.dispatched || OrderStage.delivered => HomeText.deskPaidClosed,
+      OrderStage.quoted || OrderStage.declined => HomeText.deskNoDeal,
+      _ => HomeText.deskClosed,
+    });
+  }
   if (o.agentStage == 'NEGOTIATION') return s.tr(HomeText.deskHaggling);
   if (o.stage == OrderStage.quoted && o.agentStage == 'OWNER_DECISION') return s.tr(HomeText.deskDealReady);
   if (a?.status == AdvanceStatus.requested) return HomeText.deskAdvanceAsked(Fmt.inr(a!.amount), s.isHindi);

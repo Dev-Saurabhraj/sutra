@@ -173,11 +173,20 @@ class _Greeting extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: strings.tr(HomeText.hear),
-                    style: IconButton.styleFrom(backgroundColor: SutraColors.neelWash, foregroundColor: SutraColors.neel, minimumSize: const Size.square(SutraSpace.minTouch)),
-                    icon: const Icon(Icons.volume_up_rounded),
-                    onPressed: () => ref.read(speakerProvider).say(strings.pick(home.spoken.hi, home.spoken.en), hindi: strings.isHindi),
+                  // a word under the speaker, so a first-time owner knows it reads the day out loud
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: strings.tr(HomeText.hear),
+                        style: IconButton.styleFrom(backgroundColor: SutraColors.neelWash, foregroundColor: SutraColors.neel, minimumSize: const Size.square(SutraSpace.minTouch)),
+                        icon: const Icon(Icons.volume_up_rounded),
+                        onPressed: () => ref.read(speakerProvider).say(strings.pick(home.spoken.hi, home.spoken.en), hindi: strings.isHindi),
+                      ),
+                      ExcludeSemantics(
+                        child: Text(strings.tr(HomeText.listen), style: Theme.of(context).textTheme.labelSmall?.copyWith(color: SutraColors.neel, fontWeight: FontWeight.w700)),
+                      ),
+                    ],
                   ),
                   const SizedBox(width: 6),
                   Semantics(

@@ -93,6 +93,7 @@ class _QuickButton extends StatelessWidget {
         child: Semantics(
           button: true,
           label: say,
+          onTap: action.onTap, // excludeSemantics hides the InkWell's tap from TalkBack
           excludeSemantics: true,
           child: Material(
             color: SutraColors.card,

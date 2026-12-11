@@ -144,6 +144,10 @@ class _ReachWatcherState extends ConsumerState<ReachWatcher> with WidgetsBinding
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
       content: Text(fresh.length > 1 ? '$title (+${fresh.length - 1})' : title),
       action: a.route == null ? null : SnackBarAction(label: s.tr(CommonText.open), onPressed: () => context.push(a.route!)),
+      // with an action a SnackBar stays until dismissed and covers the page: let it go by itself, and allow a close
+      persist: false,
+      duration: const Duration(seconds: 6),
+      showCloseIcon: true,
     ));
   }
 

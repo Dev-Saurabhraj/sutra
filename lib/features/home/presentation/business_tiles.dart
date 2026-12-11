@@ -76,10 +76,16 @@ class BusinessTiles extends StatelessWidget {
       builder: (context, box) {
         const gap = 10.0;
         final half = (box.maxWidth - gap) / 2;
+        final halves = tiles.where((t) => t is! _MoneyTile).length;
+        final lastHalf = tiles.lastWhere((t) => t is! _MoneyTile, orElse: () => const SizedBox.shrink());
         return Wrap(
           spacing: gap,
           runSpacing: gap,
-          children: [for (final t in tiles) SizedBox(width: t is _MoneyTile ? box.maxWidth : half, child: t)],
+          // an odd tile out would leave half a row empty: the last half tile then takes the whole row
+          children: [
+            for (final t in tiles)
+              SizedBox(width: t is _MoneyTile || (t == lastHalf && halves.isOdd) ? box.maxWidth : half, child: t),
+          ],
         );
       },
     );

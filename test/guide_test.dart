@@ -209,6 +209,12 @@ void main() {
     expect(find.bySemanticsLabel('बोलकर लिखें'), findsWidgets);
     expect(find.bySemanticsLabel('बिल की फ़ोटो लें'), findsWidgets);
     expect(find.bySemanticsLabel('बिक्री लिखें'), findsWidgets);
+    // TalkBack's double-tap must reach the buttons (excludeSemantics would otherwise hide the InkWell's tap)
+    for (final label in ['बोलकर लिखें', 'बिल की फ़ोटो लें', 'बिक्री लिखें']) {
+      expect(tester.getSemantics(find.bySemanticsLabel(label).first), isSemantics(hasTapAction: true), reason: label);
+    }
+    expect(find.text('सौदा नहीं हुआ'), findsOneWidget); // a finished agent order says how it ended
+    expect(find.text('सुनें'), findsOneWidget); // the speaker has a word under it
     expect(find.byTooltip('सुनें: आज का हाल'), findsOneWidget);
     expect(find.text('Sutra का AI दफ़्तर'), findsOneWidget); // the agents' desk, with the live order
     expect(find.text('Saanjh Studio'), findsOneWidget);
