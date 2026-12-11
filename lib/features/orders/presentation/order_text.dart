@@ -80,4 +80,5 @@ abstract final class OrderText {
   static const showOriginal = T('असली देखें', 'Show original');
   static const showTranslation = T('अनुवाद देखें', 'Show translation');
   static const you = T('आप', 'You');
+  static const sutra = T('Sutra (अपने आप)', 'Sutra (automatic)');
 }

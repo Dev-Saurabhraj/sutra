@@ -359,9 +359,12 @@ class PriceCheck {
 }
 
 class OrderMessage {
-  const OrderMessage({required this.id, required this.fromBuyer, required this.text, required this.textHi, required this.textEn, required this.translated, required this.at});
+  const OrderMessage({required this.id, required this.fromBuyer, this.fromSutra = false, required this.text, required this.textHi, required this.textEn, required this.translated, required this.at});
   final String id;
   final bool fromBuyer;
+
+  /// Written by Sutra's agents (sender SUTRA), not by you or the buyer.
+  final bool fromSutra;
   final String text;
   final String? textHi;
   final String? textEn;
@@ -374,6 +377,7 @@ class OrderMessage {
   factory OrderMessage.fromJson(Map<String, dynamic> j) => OrderMessage(
         id: j['id'] as String,
         fromBuyer: j['sender'] == 'BUYER',
+        fromSutra: j['sender'] == 'SUTRA',
         text: j['text'] as String,
         textHi: j['textHi'] as String?,
         textEn: j['textEn'] as String?,
