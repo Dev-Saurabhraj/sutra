@@ -178,6 +178,9 @@ class _SharedRequest extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = strings;
     final others = group.fold(0, (a, g) => a + g.qty);
+    // a partner's view: the whole deal less every partner's part (this one included) is what the main maker weaves
+    final main = group.where((g) => g.code == order.dealMainCode).firstOrNull;
+    final mainOwn = main == null ? 0 : main.qty - (others - main.qty) - order.qty;
     final String title;
     final String sub;
     if (order.isDeal) {
@@ -199,7 +202,13 @@ class _SharedRequest extends StatelessWidget {
           Text(title, style: Theme.of(context).textTheme.titleSmall),
           Text(sub, style: Theme.of(context).textTheme.bodySmall),
           for (final (i, g) in group.indexed)
-            LedgerLine(label: g.maker, sub: g.code, value: Text('${g.qty}', style: SutraType.figure(15)), last: i == group.length - 1),
+            LedgerLine(
+              label: g.maker,
+              // on a partner's view the main order is the whole deal: show what its maker weaves, and the whole apart
+              sub: order.isDeal && g.code == order.dealMainCode ? '${g.code} · ${s.tr(OrderText.wholeOrder)} ${g.qty}' : g.code,
+              value: Text('${order.isDeal && g.code == order.dealMainCode ? mainOwn : g.qty}', style: SutraType.figure(15)),
+              last: i == group.length - 1,
+            ),
         ],
       ),
     );

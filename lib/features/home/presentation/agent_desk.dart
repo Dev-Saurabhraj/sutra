@@ -59,7 +59,9 @@ class _AgentDeskState extends ConsumerState<AgentDesk> {
     final orders = ref.watch(homeOrdersProvider);
     // keep showing the last list while a refresh is in flight, so the card never flickers
     // only the orders Sutra's agents look after: a marketplace inquiry or a walk-in sale is not theirs
-    final list = orders.valueOrNull?.where((o) => o.byAgents).toList();
+    // live ones (agents still working) first; finished ones after, so the order in play is always on top
+    final mine = orders.valueOrNull?.where((o) => o.byAgents);
+    final list = mine == null ? null : [...mine.where((o) => o.agentsWorking), ...mine.where((o) => !o.agentsWorking)];
     if (list == null && orders.hasError) return const SizedBox.shrink();
     final waiting = list?.where((o) => o.stage == OrderStage.quoted && o.agentStage != 'NEGOTIATION').length ?? 0;
     final live = list?.where((o) => o.agentsWorking).length ?? 0;

@@ -29,6 +29,7 @@ abstract final class OrderText {
   static const dealOnPlan = T('तय प्लान पर', 'On the agreed plan');
   static const dealOwnLooms = T('आपके लूम पर (पीस)', 'Made by you (pcs)');
   static const dealClusterLooms = T('क्लस्टर के बुनकर', 'Cluster weavers');
+  static const wholeOrder = T('पूरा ऑर्डर', 'whole order');
   static const perPieceOfAll = T('पूरे ऑर्डर पर प्रति पीस', 'per piece of the whole order');
   static const buyersDesign = T('ख़रीदार का डिज़ाइन', "buyer's design");
   static const sutraNotes = T('Sutra के नोट', 'Notes from Sutra');
