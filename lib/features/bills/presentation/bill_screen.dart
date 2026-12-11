@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../guide/presentation/guide_sheet.dart';
 import '../../../app/providers.dart';
+import '../../../core/device/document_camera.dart';
+import '../../../core/device/photo_quality.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../design/art/scan_thread.dart';
@@ -86,13 +88,56 @@ class _PickView extends ConsumerWidget {
   const _PickView({required this.strings});
   final AppStrings strings;
 
-  Future<void> _pick(WidgetRef ref, ImageSource source) async {
+  /// Take or choose the photo, check it is sharp and bright enough (the owner may still go ahead), then read it.
+  Future<void> _pick(BuildContext context, WidgetRef ref, ImageSource source) async {
+    final photo = await _capture(ref, source);
+    if (photo == null || !context.mounted) return;
+    final issue = (await checkPhoto(photo.bytes)).issue;
+    if (!context.mounted) return;
+    if (issue != null) {
+      final retake = await _askRetake(context, issue);
+      if (!context.mounted || retake == null) return;
+      if (retake) return _pick(context, ref, source);
+    }
+    await ref.read(billControllerProvider.notifier).readPhoto(photo);
+  }
+
+  /// On Android the camera opens the document scanner (edges found, page straightened, shadows evened out);
+  /// elsewhere, or if the scanner can't start, the plain camera.
+  Future<BillPhoto?> _capture(WidgetRef ref, ImageSource source) async {
+    final scanner = ref.read(documentCameraProvider);
+    if (source == ImageSource.camera && scanner.available) {
+      try {
+        final path = await scanner.scan();
+        if (path == null) return null;
+        return BillPhoto(bytes: await XFile(path).readAsBytes(), mediaType: 'image/jpeg', path: path);
+      } on DocumentCameraUnavailable {
+        // fall through to the plain camera
+      }
+    }
     // 2400 px keeps small print on a long bill sharp enough for the phone to read
     final file = await ImagePicker().pickImage(source: source, maxWidth: 2400, imageQuality: 85);
-    if (file == null) return;
+    if (file == null) return null;
     final bytes = await file.readAsBytes();
     final type = file.mimeType ?? (file.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg');
-    await ref.read(billControllerProvider.notifier).readPhoto(BillPhoto(bytes: bytes, mediaType: type, path: kIsWeb ? null : file.path));
+    return BillPhoto(bytes: bytes, mediaType: type, path: kIsWeb ? null : file.path);
+  }
+
+  /// True = retake, false = read it anyway, null = dismissed.
+  Future<bool?> _askRetake(BuildContext context, PhotoIssue issue) {
+    final s = strings;
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: Icon(issue == PhotoIssue.dark ? Icons.light_mode_outlined : Icons.blur_on_rounded, color: SutraColors.haldiDeep),
+        title: Text(s.tr(issue == PhotoIssue.dark ? BillText.dark : BillText.blurry)),
+        content: Text(s.tr(BillText.retakeHint)),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(s.tr(BillText.useAnyway))),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(s.tr(BillText.retake))),
+        ],
+      ),
+    );
   }
 
   @override
@@ -108,9 +153,9 @@ class _PickView extends ConsumerWidget {
         const SizedBox(height: 16),
         Row(
           children: [
-            Expanded(child: _BigButton(icon: Icons.photo_camera_outlined, label: s.tr(BillText.camera), color: SutraColors.sindoor, onTap: canRead ? () => _pick(ref, ImageSource.camera) : null)),
+            Expanded(child: _BigButton(icon: Icons.photo_camera_outlined, label: s.tr(BillText.camera), color: SutraColors.sindoor, onTap: canRead ? () => _pick(context, ref, ImageSource.camera) : null)),
             const SizedBox(width: 12),
-            Expanded(child: _BigButton(icon: Icons.photo_library_outlined, label: s.tr(BillText.gallery), color: SutraColors.neel, onTap: canRead ? () => _pick(ref, ImageSource.gallery) : null)),
+            Expanded(child: _BigButton(icon: Icons.photo_library_outlined, label: s.tr(BillText.gallery), color: SutraColors.neel, onTap: canRead ? () => _pick(context, ref, ImageSource.gallery) : null)),
           ],
         ),
         if (canRead)
@@ -254,7 +299,17 @@ class _DraftSlip extends ConsumerWidget {
               ],
             ),
             if (d.lines.isEmpty) _Hint(text: s.tr(BillText.noLines)),
-            for (final (i, line) in d.lines.indexed) _LineEditor(key: ObjectKey(line), line: line, value: state.choices[i], materials: d.materials, strings: s, onChanged: (v) => ctrl.choose(i, v)),
+            for (final (i, line) in d.lines.indexed)
+              _LineEditor(
+                key: ObjectKey(line),
+                line: line,
+                value: state.choices[i],
+                materials: d.materials,
+                strings: s,
+                // "as last time" only while the remembered material is still the one chosen
+                remembered: d.learnedAt(i) && state.choices[i] == line.materialId,
+                onChanged: (v) => ctrl.choose(i, v),
+              ),
             const SizedBox(height: 12),
             LedgerCard(
               padding: const EdgeInsets.fromLTRB(34, 2, 12, 2),
@@ -319,12 +374,15 @@ class _DraftSlip extends ConsumerWidget {
 
 /// One bill line, with a picker for which material it is (Sutra's guess preselected).
 class _LineEditor extends StatelessWidget {
-  const _LineEditor({super.key, required this.line, required this.value, required this.materials, required this.strings, required this.onChanged});
+  const _LineEditor({super.key, required this.line, required this.value, required this.materials, required this.strings, required this.onChanged, this.remembered = false});
   final BillLine line;
   final String? value;
   final List<MaterialChoice> materials;
   final AppStrings strings;
   final ValueChanged<String?> onChanged;
+
+  /// The material came from the owner's choice on this supplier's earlier bills.
+  final bool remembered;
 
   @override
   Widget build(BuildContext context) {
@@ -338,6 +396,17 @@ class _LineEditor extends StatelessWidget {
         children: [
           Text(line.description, style: text.titleSmall),
           Text('${Fmt.qty(line.qty)} ${line.unit} × ${Fmt.inr(line.rate)} = ${Fmt.inr(line.amount)}${line.hsn.isEmpty ? '' : ' · HSN ${line.hsn}'}', style: text.bodySmall),
+          if (remembered)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  const Icon(Icons.history_rounded, size: 15, color: SutraColors.neel),
+                  const SizedBox(width: 4),
+                  Text(strings.tr(BillText.asLastTime), style: const TextStyle(color: SutraColors.neel, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
           const SizedBox(height: 6),
           DropdownButtonFormField<String?>(
             initialValue: value,

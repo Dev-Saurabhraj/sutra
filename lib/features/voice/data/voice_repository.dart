@@ -13,6 +13,10 @@ class HttpVoiceRepository implements VoiceRepository {
       VoicePreview.fromJson(await _api.post('/voice/preview', body: {'transcript': transcript}));
 
   @override
+  Future<VoicePreview> fix(String entryId, int index, String targetId) async =>
+      VoicePreview.fromJson(await _api.post('/voice/$entryId/fix', body: {'index': index, 'targetId': targetId}));
+
+  @override
   Future<List<VoiceResult>> confirm(String entryId) async {
     final j = await _api.post('/voice/$entryId/confirm', idempotent: true);
     return (j['results'] as List).map((e) => VoiceResult.fromJson(e as Map<String, dynamic>)).toList();

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
@@ -12,6 +14,8 @@ abstract interface class PhotoTextReader {
   Future<String?> read(String path);
 }
 
+typedef TextLine = ({String text, Rect box});
+
 class DevicePhotoTextReader implements PhotoTextReader {
   @override
   bool get available => !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
@@ -19,15 +23,24 @@ class DevicePhotoTextReader implements PhotoTextReader {
   @override
   Future<String?> read(String path) async {
     if (!available) return null;
-    final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+    final image = InputImage.fromFilePath(path);
+    final latin = await _lines(TextRecognitionScript.latin, image);
+    if (latin == null) return null;
+    // Hindi on the bill (kachcha bills, Hindi item names): the Latin model turns it into noise, so a second pass
+    // reads it. A phone without the Hindi model just keeps the Latin reading.
+    final hindi = await _lines(TextRecognitionScript.devanagiri, image) ?? const <TextLine>[];
+    final rows = rowsFromBoxes(mergeScripts(latin, hindi));
+    return rows.trim().isEmpty ? null : rows;
+  }
+
+  Future<List<TextLine>?> _lines(TextRecognitionScript script, InputImage image) async {
+    final recognizer = TextRecognizer(script: script);
     try {
-      final found = await recognizer.processImage(InputImage.fromFilePath(path));
-      final lines = [
+      final found = await recognizer.processImage(image);
+      return [
         for (final block in found.blocks)
           for (final line in block.lines) (text: line.text, box: line.boundingBox),
       ];
-      final rows = rowsFromBoxes(lines);
-      return rows.trim().isEmpty ? null : rows;
     } catch (_) {
       return null;
     } finally {
@@ -36,12 +49,28 @@ class DevicePhotoTextReader implements PhotoTextReader {
   }
 }
 
+final _devanagari = RegExp(r'[ऀ-ॿ]');
+
+/// Puts the two readings together: every line the Hindi model read in Devanagari replaces whatever the Latin
+/// model made of the same spot; everything else (English, numbers, GSTIN) comes from the Latin model.
+List<TextLine> mergeScripts(List<TextLine> latin, List<TextLine> devanagari) {
+  final hindi = devanagari.where((l) => _devanagari.hasMatch(l.text)).toList();
+  if (hindi.isEmpty) return latin;
+  double area(Rect r) => math.max(0, r.width) * math.max(0, r.height);
+  bool covered(Rect r) => hindi.any((h) {
+        final overlap = r.intersect(h.box);
+        if (overlap.width <= 0 || overlap.height <= 0) return false;
+        return area(overlap) >= 0.5 * math.min(area(r), area(h.box));
+      });
+  return [...latin.where((l) => !covered(l.box)), ...hindi];
+}
+
 /// Rebuilds a bill's rows from where each piece of text sits. Text recognition returns a table column by
 /// column ("Qty" block, "Rate" block…); a bill is read row by row (qty × rate = amount), so pieces whose
 /// vertical centres line up become one row, left to right.
-String rowsFromBoxes(List<({String text, Rect box})> lines) {
+String rowsFromBoxes(List<TextLine> lines) {
   final sorted = [...lines.where((l) => l.text.trim().isNotEmpty)]..sort((a, b) => a.box.center.dy.compareTo(b.box.center.dy));
-  final rows = <List<({String text, Rect box})>>[];
+  final rows = <List<TextLine>>[];
   for (final l in sorted) {
     final row = rows.isEmpty ? null : rows.last;
     if (row != null) {

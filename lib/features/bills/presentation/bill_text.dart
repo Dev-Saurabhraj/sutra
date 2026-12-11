@@ -52,4 +52,10 @@ abstract final class BillText {
   static const another = T('एक और बिल', 'Another bill');
   static const seeGst = T('GST देखें', 'See GST');
   static const pickMaterial = T('हर लाइन के लिए माल चुनें', 'Pick a material for each line');
+  static const blurry = T('फ़ोटो धुंधली लग रही है', 'The photo looks blurry');
+  static const dark = T('फ़ोटो में रोशनी कम है', 'The photo is too dark');
+  static const retakeHint = T('साफ़ फ़ोटो से रक़में सही पढ़ी जाती हैं। फ़ोन स्थिर रखें, रोशनी में लें।', 'A clear photo is read correctly. Hold the phone still, in good light.');
+  static const retake = T('फिर से लें', 'Retake');
+  static const useAnyway = T('ऐसे ही पढ़ें', 'Use anyway');
+  static const asLastTime = T('पिछली बार जैसा', 'As last time');
 }

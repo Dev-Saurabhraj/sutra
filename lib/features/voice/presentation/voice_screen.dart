@@ -15,6 +15,7 @@ import '../domain/voice_models.dart';
 import '../../../core/l10n/common_text.dart';
 import '../../shell/reach.dart';
 import 'voice_controller.dart';
+import 'voice_text.dart';
 
 class VoiceScreen extends ConsumerStatefulWidget {
   const VoiceScreen({super.key});
@@ -139,7 +140,13 @@ class _PreviewSlip extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(strings.shallIWrite, style: SutraType.display(22)),
           const SizedBox(height: 10),
-          for (final a in preview.actions) _ActionLine(action: a, strings: strings),
+          for (final a in preview.actions)
+            _ActionLine(
+              key: ValueKey('action-${a.index}'),
+              action: a,
+              strings: strings,
+              onChoose: saving ? null : (id) => ref.read(voiceControllerProvider.notifier).choose(a.index, id),
+            ),
           if (helperMoney)
             Padding(padding: const EdgeInsets.only(top: 6), child: Text(strings.tr(CommonText.helperNoMoney), style: text.bodySmall?.copyWith(color: SutraColors.kumkum))),
           const SizedBox(height: 14),
@@ -154,7 +161,7 @@ class _PreviewSlip extends ConsumerWidget {
                   icon: saving
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white))
                       : const Icon(Icons.edit_note_rounded),
-                  label: Text(canSave ? strings.yesWrite : strings.cannotSave),
+                  label: Text(canSave ? strings.yesWrite : (preview.needsChoice ? strings.tr(VoiceText.chooseFirst) : strings.cannotSave)),
                 ),
               ),
             ],
@@ -165,12 +172,22 @@ class _PreviewSlip extends ConsumerWidget {
   }
 }
 
-class _ActionLine extends StatelessWidget {
-  const _ActionLine({required this.action, required this.strings});
+/// One line of what will be written. When Sutra is not sure which item was meant it asks, with the owner's
+/// items as chips; any other item can still be changed. The choice is remembered for next time.
+class _ActionLine extends StatefulWidget {
+  const _ActionLine({super.key, required this.action, required this.strings, this.onChoose});
   final VoiceActionView action;
   final AppStrings strings;
+  final ValueChanged<String>? onChoose;
 
-  (String, Tone) get _stamp => switch (action.kind) {
+  @override
+  State<_ActionLine> createState() => _ActionLineState();
+}
+
+class _ActionLineState extends State<_ActionLine> {
+  bool _changing = false;
+
+  (String, Tone) _stamp(AppStrings strings) => switch (widget.action.kind) {
         'PRODUCE' => (strings.kindMade, Tone.ok),
         'SALE' => (strings.kindSold, Tone.due),
         'PURCHASE' => (strings.kindBought, Tone.low),
@@ -178,17 +195,26 @@ class _ActionLine extends StatelessWidget {
       };
 
   @override
+  void didUpdateWidget(_ActionLine old) {
+    super.didUpdateWidget(old);
+    if (old.action.selectedId != widget.action.selectedId) _changing = false;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final action = widget.action;
+    final strings = widget.strings;
     final text = Theme.of(context).textTheme;
-    final (label, tone) = _stamp;
+    final (label, tone) = _stamp(strings);
     final effect = strings.isHindi ? action.effectHi : action.effect;
     final warning = strings.isHindi ? action.warningHi : action.warning;
     final blocked = strings.isHindi ? action.blockedHi : action.blockedEn;
+    final asking = action.guessed && action.canPick;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: blocked != null ? const Color(0xFFFDECEC) : SutraColors.paper,
+        color: blocked != null ? const Color(0xFFFDECEC) : (asking ? SutraColors.haldiWash : SutraColors.paper),
         borderRadius: const BorderRadius.all(SutraRadius.sm),
       ),
       child: Row(
@@ -203,6 +229,36 @@ class _ActionLine extends StatelessWidget {
                 if (effect != null) Text(effect, style: text.bodySmall),
                 if (warning != null) _Inline(icon: Icons.info_outline_rounded, color: SutraColors.haldiDeep, text: warning),
                 if (blocked != null) _Inline(icon: Icons.block_rounded, color: SutraColors.kumkum, text: blocked),
+                if (asking || _changing) ...[
+                  const SizedBox(height: 8),
+                  if (asking) ...[
+                    Text(strings.tr(VoiceText.whichItem), style: SutraType.display(17).copyWith(color: SutraColors.haldiDeep)),
+                    Text(strings.tr(VoiceText.whichItemHint), style: text.bodySmall),
+                    const SizedBox(height: 6),
+                  ],
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final o in action.options)
+                        ChoiceChip(
+                          label: Text(strings.pick(o.nameHi, o.name)),
+                          // a guess is not an answer: nothing is shown as chosen until the owner taps
+                          selected: !action.guessed && o.id == action.selectedId,
+                          onSelected: widget.onChoose == null ? null : (_) => widget.onChoose!(o.id),
+                        ),
+                    ],
+                  ),
+                ] else if (action.canPick && blocked == null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(48, 40)),
+                      onPressed: widget.onChoose == null ? null : () => setState(() => _changing = true),
+                      icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                      label: Text(strings.tr(VoiceText.change)),
+                    ),
+                  ),
               ],
             ),
           ),

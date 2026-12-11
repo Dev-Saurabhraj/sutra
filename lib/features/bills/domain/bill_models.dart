@@ -67,6 +67,7 @@ class BillDraft {
     required this.mathOk,
     required this.itc,
     required this.materials,
+    this.learned = const [],
   });
 
   final String scanId;
@@ -87,6 +88,11 @@ class BillDraft {
   final bool mathOk;
   final double itc;
   final List<MaterialChoice> materials;
+
+  /// Per line: its material was filled from what the owner chose on this supplier's earlier bills.
+  final List<bool> learned;
+
+  bool learnedAt(int line) => line < learned.length && learned[line];
 
   bool get readByAi => parser.startsWith('ai:');
 
@@ -143,6 +149,7 @@ class BillDraft {
       mathOk: checks['mathOk'] as bool,
       itc: (checks['itc'] as num).toDouble(),
       materials: (j['materials'] as List).map((e) => MaterialChoice.fromJson(e as Map<String, dynamic>)).toList(),
+      learned: [for (final l in (j['learned'] as List?) ?? const []) l == true],
     );
   }
 }

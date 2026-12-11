@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/config/app_config.dart';
+import '../core/device/document_camera.dart';
 import '../core/device/link_launcher.dart';
 import '../core/device/photo_text_reader.dart';
 import '../core/device/speaker.dart';
@@ -34,6 +35,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 
 final voiceInputProvider = Provider<VoiceInput>((_) => DeviceVoiceInput());
 final photoTextReaderProvider = Provider<PhotoTextReader>((_) => DevicePhotoTextReader());
+final documentCameraProvider = Provider<DocumentCamera>((_) => DeviceDocumentCamera());
 final speakerProvider = Provider<Speaker>((_) => DeviceSpeaker());
 final linkLauncherProvider = Provider<LinkLauncher>((_) => DeviceLinkLauncher());
 
