@@ -87,7 +87,7 @@ class _TaskRow extends StatelessWidget {
         TaskKind.lowStock => Icons.inventory_2_outlined,
         TaskKind.wagesOverdue || TaskKind.wagesDue => Icons.groups_2_outlined,
         TaskKind.gst => Icons.receipt_long_outlined,
-        TaskKind.receive => Icons.south_west_rounded,
+        TaskKind.receive || TaskKind.advance => Icons.south_west_rounded,
         TaskKind.pay => Icons.north_east_rounded,
         TaskKind.alert => Icons.notifications_none_rounded,
       };

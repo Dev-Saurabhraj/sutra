@@ -27,8 +27,11 @@ abstract final class OrderText {
   static const dealPartTitle = T('बड़े ऑर्डर का हिस्सा', 'Part of a bigger order');
   static const dealPlanTitle = T('Sutra का तय प्लान', 'Plan agreed by Sutra');
   static const dealOnPlan = T('तय प्लान पर', 'On the agreed plan');
-  static const dealOwnLooms = T('आपके लूम', 'Your looms');
+  static const dealOwnLooms = T('आपके लूम पर (पीस)', 'Made by you (pcs)');
   static const dealClusterLooms = T('क्लस्टर के बुनकर', 'Cluster weavers');
+  static const perPieceOfAll = T('पूरे ऑर्डर पर प्रति पीस', 'per piece of the whole order');
+  static const buyersDesign = T('ख़रीदार का डिज़ाइन', "buyer's design");
+  static const sutraNotes = T('Sutra के नोट', 'Notes from Sutra');
   static const dealPartSub = T('Sutra ने आपके ख़ाली लूम देखकर यह हिस्सा भेजा। पूरा ऑर्डर और बाकी बुनकर:', 'Sutra sent you this part for your free looms. The whole order and the other weavers:');
 
   // can I deliver

@@ -79,9 +79,10 @@ class OrderScreen extends ConsumerWidget {
                             EwayBillCard(code: d.order.code, strings: s),
                           ],
                           if (d.invoices.isNotEmpty) ...[const SizedBox(height: 14), _Invoices(invoices: d.invoices, strings: s)],
-                          SectionHeader(s.tr(OrderText.letters)),
+                          // AG2: a partner's work order has no buyer of its own: only Sutra's notes, nobody to write to
+                          SectionHeader(s.tr(_partPartner(d.order) ? OrderText.sutraNotes : OrderText.letters)),
                           OrderLetters(messages: d.messages, strings: s),
-                          if (d.order.stage != OrderStage.declined) ...[const SizedBox(height: 10), LetterComposer(code: code, strings: s)],
+                          if (d.order.stage != OrderStage.declined && !_partPartner(d.order)) ...[const SizedBox(height: 10), LetterComposer(code: code, strings: s)],
                         ],
                       ),
                     ),
@@ -95,6 +96,19 @@ class OrderScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// AG2: this maker weaves part of another business's deal.
+bool _partPartner(Order o) => o.isDeal && o.code != o.dealMainCode;
+
+/// The product; on a partner's part of a deal, the kind of piece and the buyer's design they weave (their own
+/// catalogue item only stands in for the kind).
+String _productLine(AppStrings s, Order o) {
+  final name = s.pick(o.product.nameHi, o.product.name);
+  final design = o.dealDesign;
+  if (design == null || o.code == o.dealMainCode) return name;
+  final kind = name.split(':').first.trim();
+  return '$kind · ${s.tr(OrderText.buyersDesign)} "$design"';
 }
 
 class _Header extends StatelessWidget {
@@ -124,7 +138,7 @@ class _Header extends StatelessWidget {
                   children: [
                     Text(o.party, style: SutraType.display(18), maxLines: 2, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 2),
-                    Text(s.pick(o.product.nameHi, o.product.name), style: text.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(_productLine(s, o), style: text.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
@@ -375,7 +389,7 @@ class PriceFloorCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          CostBar(materials: p.materials, labour: p.labour, rate: p.rate),
+          CostBar(materials: p.materials, labour: p.labour, partners: p.partners, rate: p.rate),
           const SizedBox(height: 8),
           LedgerLine(label: s.tr(OrderText.theyPay), sub: s.tr(OrderText.perPiece), value: AmountText(p.rate, size: 16)),
           LedgerLine(label: s.tr(OrderText.materials), value: AmountText(p.materials, size: 16, incoming: false)),
@@ -384,6 +398,12 @@ class PriceFloorCard extends StatelessWidget {
             sub: p.labourKnown ? null : s.tr(OrderText.noLabour),
             value: AmountText(p.labour, size: 16, incoming: false),
           ),
+          if (p.partners > 0)
+            LedgerLine(
+              label: s.tr(OrderText.dealClusterLooms),
+              sub: '${p.partnerQty} ${s.tr(OrderText.pieces)} · ${s.tr(OrderText.perPieceOfAll)}',
+              value: AmountText(p.partners, size: 16, incoming: false),
+            ),
           LedgerLine(
             label: p.belowCost ? s.tr(OrderText.loss) : s.tr(OrderText.keep),
             value: Text(Fmt.inr(p.perUnit), style: SutraType.figure(18, color: p.belowCost ? SutraColors.kumkum : SutraColors.neel)),
@@ -398,26 +418,28 @@ class PriceFloorCard extends StatelessWidget {
 /// A woven strip the width of the price: haldi for materials, neel for wages, sindoor for what you keep.
 /// If cost is above the price, the strip overflows into a red stub.
 class CostBar extends StatelessWidget {
-  const CostBar({super.key, required this.materials, required this.labour, required this.rate});
+  const CostBar({super.key, required this.materials, required this.labour, required this.rate, this.partners = 0});
   final double materials;
   final double labour;
+  final double partners;
   final double rate;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(height: 22, child: CustomPaint(size: Size.infinite, painter: _CostBarPainter(materials, labour, rate)));
+    return SizedBox(height: 22, child: CustomPaint(size: Size.infinite, painter: _CostBarPainter(materials, labour, rate, partners)));
   }
 }
 
 class _CostBarPainter extends CustomPainter {
-  const _CostBarPainter(this.materials, this.labour, this.rate);
+  const _CostBarPainter(this.materials, this.labour, this.rate, [this.partners = 0]);
   final double materials;
   final double labour;
   final double rate;
+  final double partners;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cost = materials + labour;
+    final cost = materials + labour + partners;
     final full = cost > rate ? cost : rate;
     if (full <= 0) return;
     final scale = size.width / full;
@@ -439,6 +461,7 @@ class _CostBarPainter extends CustomPainter {
     canvas.clipRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(6)));
     seg(materials, SutraColors.haldi);
     seg(labour, SutraColors.neel);
+    seg(partners, SutraColors.neelDeep);
     if (rate > cost) seg(rate - cost, SutraColors.sindoor);
     canvas.restore();
     if (cost > rate) {
@@ -449,7 +472,7 @@ class _CostBarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CostBarPainter old) => old.materials != materials || old.labour != labour || old.rate != rate;
+  bool shouldRepaint(covariant _CostBarPainter old) => old.materials != materials || old.labour != labour || old.partners != partners || old.rate != rate;
 }
 
 class _DispatchCard extends ConsumerWidget {

@@ -78,7 +78,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 const SizedBox(height: 12),
                 AgentDesk(strings: s),
                 const SizedBox(height: 12),
-                TodayCard(tasks: todayTasks(h, helper: helper), strings: s),
+                TodayCard(tasks: todayTasks(h, helper: helper, orders: ref.watch(homeOrdersProvider).valueOrNull ?? const []), strings: s),
                 _Heading(s.tr(HomeText.quick)),
                 QuickActions(strings: s, helper: helper, trader: h.flow.isTrader),
                 _Heading(s.tr(HomeText.business)),

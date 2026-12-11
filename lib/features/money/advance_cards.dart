@@ -227,7 +227,11 @@ class EwayBillCard extends ConsumerWidget {
             final a = (e['partA'] as Map).cast<String, dynamic>();
             final b = (e['partB'] as Map).cast<String, dynamic>();
             final lines = [
-              '${a['docType']} ${a['docNo']} · ${a['docDate']}',
+              // before dispatch only a proforma exists: never pass it off as the tax invoice
+              if ((a['docNo'] as String? ?? '').isEmpty)
+                '${a['docType']} · ${s.tr(MoneyText.ewayDocLater)}${a['fromProforma'] != null ? ' (${s.tr(MoneyText.ewayProforma)} ${a['fromProforma']})' : ''}'
+              else
+                '${a['docType']} ${a['docNo']} · ${a['docDate']}',
               '${a['fromGstin']} → ${a['toGstin']} (${a['toState']})',
               'HSN ${(a['items'] as List).first['hsnCode']} · ${Fmt.inr(a['totalInvoiceValue'] as num)}',
               if ((b['transDocNo'] as String).isNotEmpty || (b['vehicleNo'] as String).isNotEmpty) 'LR ${b['transDocNo']} · ${b['vehicleNo']}',

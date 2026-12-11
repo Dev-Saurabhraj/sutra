@@ -16,8 +16,10 @@ import 'package:sutra/features/home/domain/today_tasks.dart';
 import 'package:sutra/features/orders/domain/order_models.dart';
 
 /// An order the agents are handling, as the order list API returns it.
-Order _agentOrder() => Order.fromJson({
-      'code': 'SUT-1227', 'status': 'QUOTED', 'qty': 500, 'rate': 3380, 'createdAt': '2026-12-12T08:00:00Z', 'wantedBy': '2026-12-30T00:00:00Z',
+Order _agentOrder({Map<String, dynamic>? advance, String code = 'SUT-1227', bool agents = true}) => Order.fromJson({
+      'agent': agents ? {'status': 'WAITING', 'stage': 'INTAKE'} : null,
+      'advance': advance,
+      'code': code, 'status': 'QUOTED', 'qty': 500, 'rate': 3380, 'createdAt': '2026-12-12T08:00:00Z', 'wantedBy': '2026-12-30T00:00:00Z',
       'product': {'id': 'p1', 'name': 'Chanderi Silk-Cotton Saree', 'nameHi': 'चंदेरी सिल्क-कॉटन साड़ी', 'palette': 'neel', 'imageUrl': null, 'price': 3070, 'stock': 35},
       'buyer': {'name': 'Saanjh', 'business': 'Saanjh Studio', 'city': 'Mumbai', 'phone': null},
       'lastMessage': {'text': '🤖 Sutra ने मोलभाव किया', 'textHi': '🤖 Sutra ने मोलभाव किया: ₹3,380 पर तय', 'textEn': 'Deal ✅ 500 at ₹3,380/pc', 'sender': 'SUTRA'},
@@ -67,6 +69,16 @@ void main() {
       expect((owner.route, owner.tab), ('/purchase-plan', false));
       final helper = todayTasks(_home(rawLow: 1), helper: true).single;
       expect((helper.route, helper.tab, helper.station), ('/inventory', true, 1));
+    });
+
+    test('an advance asked and not paid yet is a task that opens its order', () {
+      final asked = _agentOrder(advance: {'amount': 532350, 'status': 'REQUESTED'});
+      final claimed = _agentOrder(code: 'SUT-1230', advance: {'amount': 1000, 'status': 'CLAIMED'});
+      final tasks = todayTasks(_home(), helper: false, orders: [asked, claimed, _agentOrder(code: 'SUT-1231')]);
+      expect(tasks.single.kind, TaskKind.advance);
+      expect(tasks.single.route, '/order/SUT-1227');
+      expect(tasks.single.title.en, contains('Saanjh Studio'));
+      expect(todayTasks(_home(), helper: true, orders: [asked]), isEmpty); // money stays with the owner
     });
 
     test('price alerts become tasks; order and stock alerts are not repeated', () {
@@ -177,7 +189,8 @@ void main() {
         sharedPrefsProvider.overrideWithValue(prefs),
         featureAudienceProvider.overrideWithValue(const FeatureAudience()),
         homeProvider.overrideWith((ref) async => home),
-        homeOrdersProvider.overrideWith((ref) async => [_agentOrder()]),
+        // a marketplace inquiry the agents don't run stays off the desk
+        homeOrdersProvider.overrideWith((ref) async => [_agentOrder(), _agentOrder(code: 'SUT-1100', agents: false)]),
       ],
       child: const MaterialApp(home: HomeScreen()),
     ));
@@ -189,6 +202,7 @@ void main() {
     expect(find.text('Sutra का AI दफ़्तर'), findsOneWidget); // the agents' desk, with the live order
     expect(find.text('Saanjh Studio'), findsOneWidget);
     expect(find.textContaining('₹3,380 पर तय'), findsOneWidget);
+    expect(find.text('1 पर काम जारी'), findsOneWidget); // only the agents' order counts
     expect(find.text('आज क्या करना है?'), findsOneWidget);
     expect(find.text('जवाब दें'), findsOneWidget); // first task: answer the buyers
     expect(find.text('और देखें'), findsOneWidget); // more than three tasks fold away

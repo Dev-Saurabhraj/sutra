@@ -41,7 +41,7 @@ abstract final class HomeText {
 
   // the two everyday hero buttons
   static const speakTitle = T('बोलिए', 'Speak');
-  static const speakHint = T('“आज 6 साड़ी बनी, 4 जयपुर भेजी”', '“Made 6 sarees today, sent 4 to Jaipur”');
+  static const speakHint = T('“आज 6 साड़ी बनी, 4 भेजी”', '“Made 6 sarees, sent 4”');
   static const billHint = T('माल और GST अपने आप', 'Stock and GST, done');
 
   // Sutra's AI desk: the order agents at work
@@ -53,5 +53,10 @@ abstract final class HomeText {
   );
   static const deskAll = T('सारे ऑर्डर', 'All orders');
   static const deskNeedsYou = T('आपकी हाँ चाहिए', 'Needs your OK');
-  static String deskRunning(int n, bool hindi) => hindi ? '$n चल रहे' : '$n running';
+  static String deskRunning(int n, bool hindi) => hindi ? '$n पर काम जारी' : '$n live';
+  static const deskHaggling = T('ख़रीदार से मोलभाव चल रहा है', 'Bargaining with the buyer');
+  static const deskDealReady = T('सौदा तैयार है, आपकी हाँ चाहिए', 'Deal ready · needs your OK');
+  static String deskAdvanceAsked(String amount, bool hindi) => hindi ? '$amount एडवांस माँगा · अभी नहीं आया' : 'Advance $amount asked · not paid yet';
+  static String deskAdvanceClaimed(String amount, bool hindi) =>
+      hindi ? 'ख़रीदार कहता है $amount एडवांस भेजा · UPI देखें' : 'Buyer says $amount advance paid · check your UPI';
 }

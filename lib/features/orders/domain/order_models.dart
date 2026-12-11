@@ -133,7 +133,16 @@ class Order {
     this.vehicleNo,
     this.parentCode,
     this.quoteNote,
+    this.agentStatus,
+    this.agentStage,
   });
+
+  /// AG1: set when Sutra's agents look after this order (thread RUNNING · WAITING · DONE · FAILED), and the stage
+  /// they wait in (INTAKE · NEGOTIATION · OWNER_DECISION · ADVANCE …).
+  final String? agentStatus;
+  final String? agentStage;
+  bool get byAgents => agentStatus != null;
+  bool get agentsWorking => agentStatus == 'RUNNING' || agentStatus == 'WAITING';
 
   final String code;
 
@@ -147,6 +156,9 @@ class Order {
 
   /// A partner's work order has no buyer: the business that asked for it is in the note ("… for Kushwaha Handloom (order …").
   String? get askedBy => RegExp(r' for (.+?) \(order ').firstMatch(quoteNote ?? '')?.group(1);
+
+  /// The buyer's design a partner weaves in (from the note: design "…"); the product is only the partner's own closest one.
+  String? get dealDesign => isDeal ? RegExp(r'design "(.+)"').firstMatch(quoteNote ?? '')?.group(1) : null;
   final OrderStage stage;
   final int qty;
   final double rate;
@@ -192,6 +204,8 @@ class Order {
       vehicleNo: j['vehicleNo'] as String?,
       parentCode: j['parentCode'] as String?,
       quoteNote: j['quoteNote'] as String?,
+      agentStatus: (j['agent'] as Map<String, dynamic>?)?['status'] as String?,
+      agentStage: (j['agent'] as Map<String, dynamic>?)?['stage'] as String?,
       lastMessage: m == null
           ? null
           : LastMessage(
@@ -347,10 +361,14 @@ class GroupPart {
 
 /// What one piece costs to make, and what is left at the asked rate.
 class PriceCheck {
-  const PriceCheck({required this.rate, required this.materials, required this.labour, required this.cost, required this.perUnit, required this.pct, required this.belowCost, required this.thin, required this.labourKnown});
+  const PriceCheck({required this.rate, required this.materials, required this.labour, required this.cost, required this.perUnit, required this.pct, required this.belowCost, required this.thin, required this.labourKnown, this.partners = 0, this.partnerQty = 0});
   final double rate;
   final double materials;
   final double labour;
+
+  /// AG2: per piece of the whole order, what the cluster weavers are paid for their share (0 without partners).
+  final double partners;
+  final int partnerQty;
   final double cost;
   final double perUnit;
   final double pct;
@@ -367,7 +385,7 @@ class PriceCheck {
     final share = newRate > 0 ? keep / newRate : 0.0;
     return PriceCheck(
       rate: newRate, materials: materials, labour: labour, cost: cost, perUnit: keep, pct: (share * 1000).round() / 10,
-      belowCost: keep < 0, thin: keep >= 0 && share < thinMargin, labourKnown: labourKnown,
+      belowCost: keep < 0, thin: keep >= 0 && share < thinMargin, labourKnown: labourKnown, partners: partners, partnerQty: partnerQty,
     );
   }
 
@@ -384,6 +402,8 @@ class PriceCheck {
       belowCost: m['belowCost'] as bool,
       thin: m['thin'] as bool,
       labourKnown: j['labourKnown'] as bool? ?? false,
+      partners: _num(c['partners'] ?? 0),
+      partnerQty: (j['partnerQty'] as num?)?.toInt() ?? 0,
     );
   }
 }

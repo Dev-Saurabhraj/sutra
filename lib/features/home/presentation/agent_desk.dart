@@ -15,7 +15,7 @@ import '../../orders/presentation/order_text.dart';
 import '../../orders/presentation/orders_screen.dart' show stageStamp;
 import 'home_text.dart';
 
-/// The orders on the home page: new requests first, then running ones, newest first.
+/// The open orders on the home page: new requests first, then running ones, newest first.
 final homeOrdersProvider = FutureProvider.autoDispose<List<Order>>((ref) async {
   final repo = ref.watch(orderRepositoryProvider);
   final boxes = await Future.wait([repo.inbox(OrderTab.fresh), repo.inbox(OrderTab.active)]);
@@ -58,9 +58,11 @@ class _AgentDeskState extends ConsumerState<AgentDesk> {
     final text = Theme.of(context).textTheme;
     final orders = ref.watch(homeOrdersProvider);
     // keep showing the last list while a refresh is in flight, so the card never flickers
-    final list = orders.valueOrNull;
+    // only the orders Sutra's agents look after: a marketplace inquiry or a walk-in sale is not theirs
+    final list = orders.valueOrNull?.where((o) => o.byAgents).toList();
     if (list == null && orders.hasError) return const SizedBox.shrink();
-    final waiting = list?.where((o) => o.stage == OrderStage.quoted).length ?? 0;
+    final waiting = list?.where((o) => o.stage == OrderStage.quoted && o.agentStage != 'NEGOTIATION').length ?? 0;
+    final live = list?.where((o) => o.agentsWorking).length ?? 0;
     return Material(
       color: SutraColors.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(SutraRadius.lg), side: BorderSide(color: SutraColors.rule)),
@@ -92,9 +94,9 @@ class _AgentDeskState extends ConsumerState<AgentDesk> {
                     ],
                   ),
                 ),
-                if (list != null && list.isNotEmpty) ...[
+                if (live > 0) ...[
                   const SizedBox(width: 8),
-                  _Count(label: HomeText.deskRunning(list.length, s.isHindi)),
+                  _Count(label: HomeText.deskRunning(live, s.isHindi)),
                 ],
               ],
             ),
@@ -163,6 +165,7 @@ class _DeskRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final (stamp, tone) = stageStamp(s, o.stage);
     final m = o.lastMessage;
+    final status = _status(s, o);
     return InkWell(
       onTap: () => context.push('/order/${o.code}'),
       child: Container(
@@ -187,12 +190,12 @@ class _DeskRow extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              '${o.qty} ${s.tr(OrderText.pieces)} · ${s.pick(o.product.nameHi, o.product.name)} · ${Fmt.inr(o.value)}',
+              '${Fmt.inr(o.value)} · ${o.qty} ${s.tr(OrderText.pieces)} · ${s.pick(o.product.nameHi, o.product.name).split(':').first.trim()}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: text.bodySmall,
             ),
-            if (m != null) ...[
+            if (status != null || m != null) ...[
               const SizedBox(height: 6),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,18 +203,18 @@ class _DeskRow extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 1),
                     child: Icon(
-                      m.fromSutra ? Icons.auto_awesome_rounded : (m.fromBuyer ? Icons.chat_bubble_outline_rounded : Icons.reply_rounded),
+                      status != null || m!.fromSutra ? Icons.auto_awesome_rounded : (m.fromBuyer ? Icons.chat_bubble_outline_rounded : Icons.reply_rounded),
                       size: 14,
-                      color: m.fromSutra ? SutraColors.sindoor : SutraColors.inkSoft,
+                      color: status != null || m!.fromSutra ? SutraColors.sindoor : SutraColors.inkSoft,
                     ),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      m.shown(s.isHindi).replaceFirst(RegExp(r'^🤖\s*'), ''),
+                      status ?? m!.shown(s.isHindi).replaceFirst(RegExp(r'^🤖\s*'), ''),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall?.copyWith(color: m.fromSutra ? SutraColors.ink : SutraColors.inkSoft, height: 1.35),
+                      style: text.bodySmall?.copyWith(color: status != null || m!.fromSutra ? SutraColors.ink : SutraColors.inkSoft, height: 1.35),
                     ),
                   ),
                 ],
@@ -222,4 +225,14 @@ class _DeskRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Where the agents stand, in the owner's words, when the last chat line would be meant for the buyer.
+String? _status(AppStrings s, Order o) {
+  final a = o.advance;
+  if (o.agentStage == 'NEGOTIATION') return s.tr(HomeText.deskHaggling);
+  if (o.stage == OrderStage.quoted && o.agentStage == 'OWNER_DECISION') return s.tr(HomeText.deskDealReady);
+  if (a?.status == AdvanceStatus.requested) return HomeText.deskAdvanceAsked(Fmt.inr(a!.amount), s.isHindi);
+  if (a?.status == AdvanceStatus.claimed) return HomeText.deskAdvanceClaimed(Fmt.inr(a!.amount), s.isHindi);
+  return null;
 }

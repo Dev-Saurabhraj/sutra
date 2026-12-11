@@ -1,8 +1,9 @@
 import '../../../core/format/formatters.dart';
 import '../../../core/l10n/app_strings.dart';
+import '../../orders/domain/order_models.dart';
 import 'home_models.dart';
 
-enum TaskKind { orders, lowStock, wagesOverdue, gst, receive, wagesDue, pay, alert }
+enum TaskKind { orders, lowStock, wagesOverdue, gst, advance, receive, wagesDue, pay, alert }
 
 /// One thing worth doing today, with the screen that does it. The home page lists these instead of making
 /// the owner read every card and work out what matters.
@@ -32,7 +33,8 @@ const _coveredAlerts = {'ORDER', 'LOW_STOCK', 'GST'};
 
 /// What needs doing, most pressing first: buyers waiting, material running out, late wages, tax errors, money to collect.
 /// A helper (munim) only sees goods and orders; money stays with the owner.
-List<TodayTask> todayTasks(HomeSummary h, {required bool helper}) {
+/// [orders] are the open orders (new and running): an advance asked and not paid yet holds up production.
+List<TodayTask> todayTasks(HomeSummary h, {required bool helper, List<Order> orders = const []}) {
   final k = h.kpis;
   final tasks = <TodayTask>[
     if (k.newRequests > 0)
@@ -76,6 +78,18 @@ List<TodayTask> todayTasks(HomeSummary h, {required bool helper}) {
         action: const T('ठीक करें', 'Fix'),
         route: '/gst',
       ),
+    // money waiting before work starts (a claimed advance already has its own "check your UPI" alert)
+    for (final o in orders)
+      if (o.advance?.status == AdvanceStatus.requested)
+        TodayTask(
+          kind: TaskKind.advance,
+          title: T(
+            '${o.buyer?.business ?? o.code} से ${Fmt.inr(o.advance!.amount)} एडवांस अभी नहीं आया (${o.code})',
+            '${Fmt.inr(o.advance!.amount)} advance from ${o.buyer?.business ?? o.code} not paid yet (${o.code})',
+          ),
+          action: const T('देखें', 'See'),
+          route: '/order/${o.code}',
+        ),
     if (k.toReceive > 0)
       TodayTask(
         kind: TaskKind.receive,

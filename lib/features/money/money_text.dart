@@ -23,6 +23,8 @@ abstract final class MoneyText {
   static const eway = T('ई-वे बिल', 'E-way bill');
   static const ewayNeeded = T('ई-वे बिल ज़रूरी', 'E-way bill needed');
   static const ewayNotNeeded = T('ई-वे बिल नहीं चाहिए', 'No e-way bill needed');
+  static const ewayDocLater = T('नंबर भेजते समय बनेगा', 'number comes at dispatch');
+  static const ewayProforma = T('अभी प्रोफ़ॉर्मा', 'now proforma');
   static const ewayAfter = T('भेजने पर टैक्स बिल से भर जाएगा', 'Filled from the tax invoice once dispatched');
   static const copyFields = T('जानकारी कॉपी करें', 'Copy the details');
   static const openPortal = T('ई-वे बिल पोर्टल खोलें', 'Open the e-way bill portal');
