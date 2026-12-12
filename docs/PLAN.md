@@ -9,7 +9,7 @@ into **stock tracking**, **GST paperwork** and **direct bulk buyers** — no age
 | [`sutra/`](../)                                         | **Flutter app** (producer app first, buyer + cluster modes later)                                      | Phase 1 in progress                |
 | [`backend/`](https://github.com/Dev-Saurabhraj/sutra_backend)                                     | **New Node.js + Express + TypeScript API**, PostgreSQL, Docker                                         | Phase 1 in progress                |
 | [`thread/`](https://github.com/Dev-Saurabhraj/thread)                                       | The original Next.js website (hackathon prototype). **Reference only** — logic was ported, not reused | Frozen                             |
-| [`Sutra_Project_Proposal.pdf`]() | Hackathon proposal (Build for Bharat, Track 4)                                                               | Source of truth for the problem    |
+| [`Sutra_Project_Proposal.pdf`](Sutra_Project_Proposal.pdf) | Hackathon proposal (Build for Bharat, Track 4)                                                               | Source of truth for the problem    |
 | [`docs/RULES.md`](RULES.md)                           | Engineering, product and regulatory rules                                                                    | **Read before contributing** |
 | [`docs/DESIGN.md`](DESIGN.md)                         | The "Bahi" design language for the app                                                                       | Read before building UI            |
 
