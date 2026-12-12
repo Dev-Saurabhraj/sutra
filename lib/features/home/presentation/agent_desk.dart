@@ -226,7 +226,10 @@ class _DeskRow extends StatelessWidget {
                 Expanded(child: Text(o.buyer?.business ?? o.party, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleSmall)),
                 const SizedBox(width: 8),
                 // the deal size is what matters at a glance (the pieces are on the order)
-                Text(Fmt.inr(o.value), semanticsLabel: '${Fmt.inr(o.value)}, ${o.qty} ${s.tr(OrderText.pieces)}', style: text.labelLarge?.copyWith(color: SutraColors.ink, fontWeight: FontWeight.w800)),
+                // while bargaining no price is settled yet: show the pieces; the value once it is
+                o.agentStage == 'NEGOTIATION'
+                    ? Text('${o.qty} ${s.tr(OrderText.pieces)}', style: text.labelLarge?.copyWith(color: SutraColors.ink, fontWeight: FontWeight.w800))
+                    : Text(Fmt.inr(o.value), semanticsLabel: '${Fmt.inr(o.value)}, ${o.qty} ${s.tr(OrderText.pieces)}', style: text.labelLarge?.copyWith(color: SutraColors.ink, fontWeight: FontWeight.w800)),
                 const SizedBox(width: 8),
                 Stamp(stamp, tone: tone, size: 9),
               ],

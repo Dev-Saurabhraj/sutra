@@ -63,7 +63,7 @@ abstract final class OrderText {
 
   // actions
   static const accept = T('हाँ, ऑर्डर लें', 'Accept order');
-  static const acceptPartial = T('जितना हो सके, लें', 'Accept with these dates');
+  static const acceptPartial = T('जितना हो सके, लें', 'Accept what we can make');
   static const decline = T('मना करें', 'Decline');
   static const declineSure = T('यह ऑर्डर मना करें?', 'Decline this order?');
   static const declineNote = T('ख़रीदार को विनम्र संदेश जाएगा।', 'The buyer gets a polite note.');

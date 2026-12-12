@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -37,7 +39,9 @@ class OrderScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
     final detail = ref.watch(orderControllerProvider(code));
-    return Scaffold(
+    return _LivePoll(
+      code: code,
+      child: Scaffold(
       appBar: AppBar(title: Text(code)),
       body: SafeArea(
         child: Center(
@@ -94,8 +98,40 @@ class OrderScreen extends ConsumerWidget {
           ),
         ),
       ),
+      ),
     );
   }
+}
+
+/// The order screen follows the agent live: a bargain, the Accept and a payment land while it is open.
+class _LivePoll extends ConsumerStatefulWidget {
+  const _LivePoll({required this.code, required this.child});
+  final String code;
+  final Widget child;
+
+  @override
+  ConsumerState<_LivePoll> createState() => _LivePollState();
+}
+
+class _LivePollState extends ConsumerState<_LivePoll> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted) ref.read(orderControllerProvider(widget.code).notifier).poll();
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// AG2: this maker weaves part of another business's deal.
@@ -604,7 +640,9 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
   Widget build(BuildContext context) {
     final s = widget.strings;
     final a = widget.detail.actions;
-    final meets = widget.detail.plan?.canMeet ?? true;
+    final o = widget.detail.order;
+    // a deal meets the date through the cluster's looms, which the own-loom plan does not count
+    final meets = _DealPlanCard.applies(o) ? o.promisedQtyByWanted! >= o.qty : (widget.detail.plan?.canMeet ?? true);
     final busy = _busy
         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
         : null;
@@ -633,7 +671,7 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
             if (a.contains(OrderAction.dispatch) && !_madeEnough) ...[
               Expanded(
                 child: Text(
-                  '${widget.detail.order.product.stock}/${widget.detail.order.qty} ${s.tr(OrderText.madeSoFar)}',
+                  '${(widget.detail.plan?.ready ?? widget.detail.order.product.stock).clamp(0, widget.detail.order.qty)}/${widget.detail.order.qty} ${s.tr(OrderText.madeSoFar)}',
                   style: SutraType.figure(16, color: SutraColors.haldiDeep),
                 ),
               ),
