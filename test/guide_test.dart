@@ -5,12 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sutra/app/providers.dart';
+import 'package:sutra/core/l10n/strings_en.dart';
+import 'package:sutra/core/l10n/strings_hi.dart';
+import 'package:sutra/features/agents/data/agent_desk_repository.dart';
+import 'package:sutra/features/agents/domain/agent_desk.dart';
+import 'package:sutra/features/agents/presentation/agent_text.dart';
+import 'package:sutra/features/agents/presentation/step_feed.dart';
 import 'package:sutra/features/guide/domain/feature_catalog.dart';
 import 'package:sutra/features/guide/presentation/features_screen.dart';
 import 'package:sutra/features/guide/presentation/guide_controller.dart';
+import 'package:sutra/features/home/data/home_orders.dart';
 import 'package:sutra/features/home/data/home_repository.dart';
 import 'package:sutra/features/home/domain/home_models.dart';
-import 'package:sutra/features/home/presentation/agent_desk.dart';
 import 'package:sutra/features/home/presentation/home_screen.dart';
 import 'package:sutra/features/home/domain/today_tasks.dart';
 import 'package:sutra/features/orders/domain/order_models.dart';
@@ -43,6 +49,33 @@ HomeSummary _home({int newRequests = 0, int rawLow = 0, double toReceive = 0, do
       'materials': [],
       'profit': {'month': 'Dec 2026', 'sales': 266580, 'profit': 60275.5, 'marginPct': 22.6, 'change': 651.4},
     });
+
+List<Map<String, dynamic>> _agents({String? busy}) => [
+      for (final a in ['ORCHESTRATOR', 'SALES', 'PRODUCTION', 'INVENTORY', 'FINANCE']) {'agent': a, 'busy': a == busy, 'lastAction': null, 'at': null},
+    ];
+
+/// The AI team mid-deal, as `GET /agents/desk` returns it: Sales just agreed the price, the owner's OK is next.
+AgentDesk _desk({String buyer = 'Kaveri Boutique', bool needsYou = true, String stage = 'OWNER_DECISION'}) {
+  var n = 0;
+  Map<String, dynamic> step(String agent, String action, {bool ai = false}) => {'id': 's${n++}', 'agent': agent, 'action': action, 'ai': ai, 'at': '2026-12-12T08:00:0${n}Z'};
+  return AgentDesk.fromJson({
+    'live': 1,
+    'needsYou': needsYou ? 1 : 0,
+    'agents': _agents(busy: 'SALES'),
+    'focus': {
+      'order': 'SUT-1320', 'buyer': buyer, 'qty': 400, 'product': 'Cotton saree', 'productHi': 'सूती साड़ी',
+      'status': 'WAITING', 'stage': stage, 'at': needsYou ? 2 : 1, 'ended': null, 'needsYou': needsYou,
+      'steps': [
+        step('ORCHESTRATOR', 'new WhatsApp'),
+        step('SALES', 'read WhatsApp', ai: true),
+        step('PRODUCTION', 'asked cluster'),
+        step('FINANCE', 'priced options'),
+        step('SALES', 'read reply', ai: true),
+        step('SALES', 'deal agreed'),
+      ],
+    },
+  });
+}
 
 void main() {
   group("today's tasks", () {
@@ -164,8 +197,8 @@ void main() {
       child: const MaterialApp(home: FeaturesScreen()),
     ));
     await tester.pump();
-    expect(find.text('Speak to record'), findsOneWidget);
-    expect(find.text('Khata: who owes what'), findsOneWidget);
+    expect(find.text('Speak to record'), findsWidgets); // on its shelf, and in the five to learn first
+    expect(find.text('Khata: who owes what'), findsWidgets);
 
     await tester.enterText(find.byType(TextField), 'udhaar');
     await tester.pump();
@@ -178,7 +211,7 @@ void main() {
     expect(find.textContaining('Settle'), findsWidgets);
   });
 
-  testWidgets('the new home fits a small phone in Hindi: big buttons, the live desk, three jobs, tiles', (tester) async {
+  testWidgets('home opens with the AI team at work in Hindi: agents, the order, its journey, its steps, then today', (tester) async {
     SharedPreferences.setMockInitialValues({'sutra.guide.tourSeen': true});
     final prefs = await SharedPreferences.getInstance();
     final talkBack = tester.ensureSemantics();
@@ -190,48 +223,43 @@ void main() {
         sharedPrefsProvider.overrideWithValue(prefs),
         featureAudienceProvider.overrideWithValue(const FeatureAudience()),
         homeProvider.overrideWith((ref) async => home),
-        // a marketplace inquiry the agents don't run stays off the desk
-        // a finished agent order sorts below the live one
-        homeOrdersProvider.overrideWith((ref) async => [
-              _agentOrder(code: 'SUT-1200', agentStatus: 'DONE', business: 'Neel Textiles'),
-              _agentOrder(),
-              _agentOrder(code: 'SUT-1100', agents: false, business: 'Tanaa Bana'),
-            ]),
+        homeOrdersProvider.overrideWith((ref) async => [_agentOrder()]),
+        agentDeskProvider.overrideWith((ref) async => _desk()),
       ],
       child: const MaterialApp(home: HomeScreen()),
     ));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
-    expect(find.text('बोलिए'), findsOneWidget); // the big speak button
-    expect(find.text('बिल फ़ोटो'), findsOneWidget); // and the bill photo beside it
-    // short labels on screen; TalkBack reads the whole instruction
-    expect(find.bySemanticsLabel('बोलकर लिखें'), findsWidgets);
-    expect(find.bySemanticsLabel('बिल की फ़ोटो लें'), findsWidgets);
-    expect(find.bySemanticsLabel('बिक्री लिखें'), findsWidgets);
-    // TalkBack's double-tap must reach the buttons (excludeSemantics would otherwise hide the InkWell's tap)
-    for (final label in ['बोलकर लिखें', 'बिल की फ़ोटो लें', 'बिक्री लिखें']) {
+    expect(find.text('Sutra की AI टीम'), findsOneWidget);
+    expect(find.text('1 चालू'), findsOneWidget);
+    for (final agent in ['संचालक', 'बिक्री', 'उत्पादन', 'स्टोर', 'हिसाब']) {
+      expect(find.text(agent), findsOneWidget, reason: agent);
+    }
+    // the order, where it is on its journey, and what the agents did, each marked AI or rules
+    expect(find.text('Kaveri Boutique · 400 सूती साड़ी'), findsOneWidget);
+    expect(find.text('आपकी हाँ'), findsOneWidget);
+    expect(find.textContaining('सौदा पक्का'), findsOneWidget);
+    expect(find.textContaining('क्लस्टर से ख़ाली मशीनें पूछीं'), findsOneWidget);
+    expect(find.text('AI'), findsWidgets);
+    expect(find.text('नियम'), findsWidgets);
+    expect(find.textContaining('नया WhatsApp आया'), findsNothing); // only the latest four steps
+    expect(find.text('सौदा तैयार · देखें और हाँ करें'), findsOneWidget); // the one thing the owner must do
+    expect(find.text('1 में आपकी हाँ चाहिए'), findsOneWidget);
+    // then today, then one row of everyday buttons
+    expect(find.text('आज के काम'), findsOneWidget);
+    expect(find.text('जवाब दें'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Sutra की AI टीम')).dy, lessThan(tester.getTopLeft(find.text('आज के काम')).dy));
+    expect(tester.getTopLeft(find.text('आज के काम')).dy, lessThan(tester.getTopLeft(find.text('बोलिए')).dy));
+    expect(find.text('बिल फ़ोटो'), findsOneWidget);
+    expect(find.text('सब काम'), findsOneWidget);
+    // short labels on screen; TalkBack reads the whole instruction, and its double-tap reaches the button
+    for (final label in ['बोलकर लिखें', 'बिल की फ़ोटो लें', 'सब काम देखें']) {
       expect(tester.getSemantics(find.bySemanticsLabel(label).first), isSemantics(hasTapAction: true), reason: label);
     }
-    expect(find.text('सौदा नहीं हुआ'), findsOneWidget); // a finished agent order says how it ended
-    expect(find.text('सुनें'), findsOneWidget); // the speaker has a word under it
-    expect(find.byTooltip('सुनें: आज का हाल'), findsOneWidget);
-    expect(find.text('Sutra का AI दफ़्तर'), findsOneWidget); // the agents' desk, with the live order
-    expect(find.text('Saanjh Studio'), findsOneWidget);
-    expect(find.textContaining('₹3,380 पर तय'), findsWidgets);
-    expect(find.text('1 चालू'), findsOneWidget); // only live agent orders count
-    expect(find.text('Tanaa Bana'), findsNothing);
-    expect(tester.getTopLeft(find.text('Saanjh Studio')).dy, lessThan(tester.getTopLeft(find.text('Neel Textiles')).dy));
-    expect(find.text('आज के काम'), findsOneWidget);
-    expect(find.text('जवाब दें'), findsOneWidget); // first task: answer the buyers
-    expect(find.text('नई माँग'), findsWidgets); // a short label under the big number
-    expect(find.text('मँगवाएँ'), findsOneWidget);
-    expect(find.text('ठीक करें'), findsNothing); // only three jobs at first...
-    expect(find.text('और देखें'), findsOneWidget); // ...the rest fold away
-    // the big buttons, the desk and today's jobs all sit within the first screen of a small phone
-    expect(tester.getTopLeft(find.text('आज के काम')).dy, lessThan(640));
-    expect(find.text('पहले ये 5 काम सीखें'), findsOneWidget);
-    expect(find.text('सब काम देखें'), findsOneWidget);
+    // the other features keep their own sections in "All", off home
+    expect(find.text('पहले ये 5 काम सीखें'), findsNothing);
+    expect(find.text('मेरा कारोबार'), findsNothing);
     talkBack.dispose();
   });
 
@@ -239,7 +267,7 @@ void main() {
     ('English', {'sutra.lang': 'en'}),
     ('helper mode', {'sutra.helper.on': true}),
   ]) {
-    testWidgets('home also fits in $name, with the speak button, the live desk and today', (tester) async {
+    testWidgets('home also fits in $name, with the AI team, today and the speak button', (tester) async {
       SharedPreferences.setMockInitialValues({'sutra.guide.tourSeen': true, ...prefs});
       final store = await SharedPreferences.getInstance();
       final english = prefs.containsKey('sutra.lang');
@@ -252,31 +280,31 @@ void main() {
           sharedPrefsProvider.overrideWithValue(store),
           featureAudienceProvider.overrideWithValue(FeatureAudience(helper: helper)),
           homeProvider.overrideWith((ref) async => home),
-          homeOrdersProvider.overrideWith((ref) async => [_agentOrder(business: 'Saanjh Studio and Sons Weaving Company')]),
+          homeOrdersProvider.overrideWith((ref) async => [_agentOrder()]),
+          agentDeskProvider.overrideWith((ref) async => _desk(buyer: 'Saanjh Studio and Sons Weaving Company', needsYou: false, stage: 'NEGOTIATION')),
         ],
         child: const MaterialApp(home: HomeScreen()),
       ));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
+      expect(find.text(english ? 'Sutra’s AI team' : 'Sutra की AI टीम'), findsOneWidget);
+      expect(find.textContaining('Saanjh Studio and Sons Weaving Company'), findsOneWidget);
+      expect(find.text(english ? '1 live' : '1 चालू'), findsOneWidget);
+      expect(find.text(english ? 'Waiting for the buyer' : 'ख़रीदार के जवाब का इंतज़ार'), findsOneWidget);
+      expect(find.text(english ? 'Today' : 'आज के काम'), findsOneWidget);
+      expect(find.text(english ? 'Answer' : 'जवाब दें'), findsOneWidget);
       expect(find.text(english ? 'Speak' : 'बोलिए'), findsOneWidget);
       // a bill photo spends money: the owner gets it, a helper does not
       expect(find.text(english ? 'Bill photo' : 'बिल फ़ोटो'), helper ? findsNothing : findsOneWidget);
-      expect(find.text(english ? 'Sutra’s AI desk' : 'Sutra का AI दफ़्तर'), findsOneWidget);
-      expect(find.text('Saanjh Studio and Sons Weaving Company'), findsOneWidget);
-      expect(find.text(english ? '1 live' : '1 चालू'), findsOneWidget);
-      expect(find.text(english ? 'Today' : 'आज के काम'), findsOneWidget);
-      expect(find.text(english ? 'Answer' : 'जवाब दें'), findsOneWidget);
-      expect(find.text(english ? 'See everything' : 'सब काम देखें'), findsOneWidget);
       if (helper) {
         expect(find.text('मँगवाएँ'), findsOneWidget); // goods and orders only...
         expect(find.text('दें'), findsNothing); // ...never wages or money
-        expect(find.text('लेना'), findsNothing);
       }
     });
   }
 
-  testWidgets('an empty desk says where WhatsApp orders will show, and an empty today says all clear', (tester) async {
+  testWidgets('before any WhatsApp order the team says it is ready, and an empty today says all clear', (tester) async {
     SharedPreferences.setMockInitialValues({'sutra.guide.tourSeen': true, 'sutra.lang': 'en'});
     final store = await SharedPreferences.getInstance();
     await tester.binding.setSurfaceSize(const Size(360, 2000));
@@ -287,13 +315,76 @@ void main() {
         featureAudienceProvider.overrideWithValue(const FeatureAudience()),
         homeProvider.overrideWith((ref) async => _home()),
         homeOrdersProvider.overrideWith((ref) async => <Order>[]),
+        agentDeskProvider.overrideWith((ref) async => AgentDesk.fromJson({'live': 0, 'needsYou': 0, 'agents': _agents(), 'focus': null})),
       ],
       child: const MaterialApp(home: HomeScreen()),
     ));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
-    expect(find.text('WhatsApp orders show here'), findsOneWidget);
+    expect(find.text('The team starts the moment a WhatsApp order comes in'), findsOneWidget);
+    expect(find.textContaining('live'), findsNothing);
     expect(find.text('All clear'), findsOneWidget);
+  });
+
+  testWidgets('"All" starts with the five things to learn first', (tester) async {
+    SharedPreferences.setMockInitialValues({'sutra.lang': 'en'});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.binding.setSurfaceSize(const Size(420, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [sharedPrefsProvider.overrideWithValue(prefs), featureAudienceProvider.overrideWithValue(const FeatureAudience())],
+      child: const MaterialApp(home: FeaturesScreen()),
+    ));
+    await tester.pump();
+    expect(find.text('Learn these 5 first'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Learn these 5 first')).dy, lessThan(tester.getTopLeft(find.byType(TextField)).dy));
+    await tester.enterText(find.byType(TextField), 'udhaar');
+    await tester.pump();
+    expect(find.text('Learn these 5 first'), findsNothing); // searching hides it
+  });
+
+  group('AI team', () {
+    test('reads the desk, and skips an agent the app does not know yet', () {
+      final d = AgentDesk.fromJson({
+        'live': 1, 'needsYou': 0,
+        'agents': [..._agents(busy: 'SALES'), {'agent': 'LOGISTICS', 'busy': true, 'lastAction': null, 'at': null}],
+        'focus': null,
+      });
+      expect(d.agents.map((a) => a.role), AgentRole.values);
+      expect(d.anyBusy, isTrue);
+      expect(d.agents.firstWhere((a) => a.busy).role, AgentRole.sales);
+    });
+
+    test('every step the agents write has words for the owner, in both languages', () {
+      // the journal's step names (backend/src/agents): keep in step when an agent learns a new one
+      const actions = [
+        'new WhatsApp', 'read WhatsApp', 'opened order', 'could not open order', 'planned production', 'asked cluster',
+        'checked materials', 'checked price', 'priced options', 'offered deal', 'read reply', 'countered', 'deal agreed',
+        'walked away', 'asked owner', 'whatsapp → buyer', 'shared work', 'purchase order sent', 'asked advance', 'no advance',
+        'advance claimed', 'refused UTR', 'reminded advance', 'production on', 'floor update', 'ready to ship', 'invoiced',
+        'e-way bill', 'payment claimed', 'delivered', 'books closed', 'order closed', 'closed', 'failed',
+      ];
+      for (final a in actions) {
+        expect(AgentText.step(a, const EnglishStrings()), isNot(a), reason: a);
+        expect(AgentText.step(a, const HindiStrings()), isNot(a), reason: a);
+      }
+      expect(AgentText.step('a brand new step', const EnglishStrings()), 'a brand new step'); // shown as written, never hidden
+    });
+
+    testWidgets('new steps are written in one at a time', (tester) async {
+      DeskStep step(String id, String action) => DeskStep(id: id, role: AgentRole.sales, action: action, ai: false, at: DateTime(2026, 12, 12));
+      Widget feed(List<DeskStep> steps) => MaterialApp(home: Scaffold(body: StepFeed(order: 'SUT-1', steps: steps, strings: const EnglishStrings())));
+      await tester.pumpWidget(feed([step('1', 'read WhatsApp')]));
+      expect(find.textContaining('Read the order'), findsOneWidget); // there when the card opened: shown at once
+
+      await tester.pumpWidget(feed([step('1', 'read WhatsApp'), step('2', 'offered deal'), step('3', 'deal agreed')]));
+      await tester.pump();
+      expect(find.textContaining('Sent offers to the buyer'), findsOneWidget);
+      expect(find.textContaining('Deal agreed'), findsNothing); // the next one waits its turn
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.textContaining('Deal agreed'), findsOneWidget);
+    });
   });
 }

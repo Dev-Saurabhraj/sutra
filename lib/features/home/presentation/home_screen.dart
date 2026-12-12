@@ -12,29 +12,25 @@ import '../../../design/widgets/async_view.dart';
 import '../../../design/widgets/bits.dart';
 import '../../../design/widgets/form_bits.dart';
 import '../../../design/widgets/thread_stripe.dart';
+import '../../agents/data/agent_desk_repository.dart';
+import '../../agents/presentation/agent_team_card.dart';
 import '../../guide/presentation/guide_controller.dart';
-import '../../guide/presentation/starter_card.dart';
 import '../../guide/presentation/welcome_tour.dart';
 import '../../profile/presentation/reach_settings.dart';
 import '../../shell/reach.dart';
+import '../data/home_orders.dart';
 import '../data/home_repository.dart';
 import '../domain/home_models.dart';
 import '../domain/today_tasks.dart';
-import 'agent_desk.dart';
-import 'business_tiles.dart';
 import 'hero_actions.dart';
 import 'home_text.dart';
-import 'quick_actions.dart';
 import 'today_card.dart';
 
-/// "Aaj": read at a glance, pictures and big numbers rather than sentences.
-///  1. The two biggest buttons: speak a note, photograph a bill.
-///  2. Sutra's AI desk: the WhatsApp orders the agents are handling (live).
-///  3. Today: at most three jobs, each a picture, a number and one button.
-///  4. One row of round buttons for the other everyday entries.
-///  5. My business (one number per tile).
-///  6. For a new user: the five things to learn first.
-/// Everything else lives in "All" in the bottom bar, so home never grows past one thumb-scroll.
+/// "Aaj": read at a glance. Sutra's agents are the heart of it, so they come first.
+///  1. Sutra's AI team at work: the agents, the order they are on, its journey and its latest steps (live).
+///  2. Today: at most three jobs, each a picture, a number and one button.
+///  3. One row in thumb reach: speak a note, photograph a bill, everything else.
+/// Every other feature keeps its own section in "All", so home stays one thumb-scroll.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -62,6 +58,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           color: SutraColors.sindoor,
           onRefresh: () {
             ref.invalidate(homeOrdersProvider);
+            ref.invalidate(agentDeskProvider);
             return ref.refresh(homeProvider.future);
           },
           child: AsyncView<HomeSummary>(
@@ -74,24 +71,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 if (helper) ...[const _HelperBanner(), const SizedBox(height: 12)],
                 _Greeting(home: h, strings: s),
                 const SizedBox(height: 12),
-                HeroActions(strings: s, helper: helper),
-                const SizedBox(height: 12),
-                AgentDesk(strings: s),
+                AgentTeamCard(strings: s),
                 const SizedBox(height: 12),
                 TodayCard(tasks: todayTasks(h, helper: helper, orders: ref.watch(homeOrdersProvider).valueOrNull ?? const []), strings: s),
                 const SizedBox(height: 16),
-                QuickActions(strings: s, helper: helper, trader: h.flow.isTrader),
-                _Heading(s.tr(HomeText.business)),
-                BusinessTiles(home: h, strings: s, helper: helper),
-                const SizedBox(height: 14),
-                const StarterCard(),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(SutraSpace.minTouch + 4)),
-                  onPressed: () => context.go('/all'),
-                  icon: const Icon(Icons.apps_rounded),
-                  label: Text(s.tr(HomeText.everything)),
-                ),
+                HeroActions(strings: s, helper: helper),
               ],
             ),
           ),
@@ -99,17 +83,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
     );
   }
-}
-
-class _Heading extends StatelessWidget {
-  const _Heading(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
-        child: Text(text, style: SutraType.display(18)),
-      );
 }
 
 /// Helper (munim) mode is on: say so, and let the owner unlock with the PIN.
