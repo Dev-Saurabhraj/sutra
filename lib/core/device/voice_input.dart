@@ -35,7 +35,7 @@ class DeviceVoiceInput implements VoiceInput {
     return _ready;
   }
 
-  void _finish() {
+  void _finish(){
     final done = _onDone;
     _onDone = null;
     done?.call();

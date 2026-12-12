@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/providers.dart';
 import '../../../core/network/api_exception.dart';
 import '../../home/data/home_repository.dart';
 import '../../inventory/data/inventory_repository.dart';
@@ -43,8 +44,13 @@ class BillController extends AutoDisposeNotifier<BillState> {
 
   BillRepository get _repo => ref.read(billRepositoryProvider);
 
-  Future<void> readPhoto(BillPhoto photo) =>
-      _read(BillState(phase: BillPhase.reading, photo: photo), () => _repo.scanPhoto(photo));
+  /// The phone reads the bill's text first (free, offline, on the phone); the server reads the photo with
+  /// its AI when that is on, and falls back to the phone's text when it is off or fails.
+  Future<void> readPhoto(BillPhoto photo) => _read(BillState(phase: BillPhase.reading, photo: photo), () async {
+        final reader = ref.read(photoTextReaderProvider);
+        final text = photo.path != null && reader.available ? await reader.read(photo.path!) : null;
+        return _repo.scanPhoto(photo, text: text);
+      });
 
   Future<void> readSample(String key) =>
       _read(BillState(phase: BillPhase.reading, sampleKey: key), () => _repo.scanSample(key));
@@ -52,15 +58,25 @@ class BillController extends AutoDisposeNotifier<BillState> {
   Future<void> _read(BillState start, Future<BillDraft> Function() scan) async {
     state = start;
     try {
-      final draft = await scan();
-      state = state.copyWith(
-        phase: BillPhase.draft,
-        draft: draft,
-        choices: [for (final l in draft.lines) l.materialId.isEmpty ? null : l.materialId],
-      );
+      _show(await scan());
     } catch (e) {
       state = state.copyWith(phase: BillPhase.pick, error: ApiException.from(e));
     }
+  }
+
+  void _show(BillDraft draft) => state = state.copyWith(
+        phase: BillPhase.draft,
+        draft: draft,
+        choices: [for (final l in draft.lines) l.materialId.isEmpty ? null : l.materialId],
+        clearError: true,
+      );
+
+  /// The owner fixed what was read. The server checks the corrected bill again (GSTIN, sums, tax credit).
+  /// Errors reach the correction sheet, which stays open to show them.
+  Future<void> revise(Map<String, dynamic> bill) async {
+    final draft = state.draft;
+    if (draft == null) return;
+    _show(await _repo.revise(draft.scanId, bill));
   }
 
   void choose(int line, String? materialId) {

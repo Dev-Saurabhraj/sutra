@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -37,7 +39,9 @@ class OrderScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
     final detail = ref.watch(orderControllerProvider(code));
-    return Scaffold(
+    return _LivePoll(
+      code: code,
+      child: Scaffold(
       appBar: AppBar(title: Text(code)),
       body: SafeArea(
         child: Center(
@@ -58,7 +62,11 @@ class OrderScreen extends ConsumerWidget {
                         children: [
                           _Header(order: d.order, strings: s),
                           if (d.group.isNotEmpty) ...[const SizedBox(height: 14), _SharedRequest(order: d.order, group: d.group, strings: s)],
-                          if (d.plan != null) ...[const SizedBox(height: 14), _PlanCard(plan: d.plan!, strings: s)],
+                          // AG2: a deal shared with cluster weavers shows the agreed plan; own looms alone would understate it
+                          if (_DealPlanCard.applies(d.order))
+                            ...[const SizedBox(height: 14), _DealPlanCard(order: d.order, group: d.group, strings: s)]
+                          else if (d.plan != null)
+                            ...[const SizedBox(height: 14), _PlanCard(plan: d.plan!, strings: s)],
                           if (d.price != null && d.order.stage.index <= OrderStage.making.index) ...[
                             const SizedBox(height: 14),
                             PriceFloorCard(price: d.price!, strings: s),
@@ -75,9 +83,10 @@ class OrderScreen extends ConsumerWidget {
                             EwayBillCard(code: d.order.code, strings: s),
                           ],
                           if (d.invoices.isNotEmpty) ...[const SizedBox(height: 14), _Invoices(invoices: d.invoices, strings: s)],
-                          SectionHeader(s.tr(OrderText.letters)),
+                          // AG2: a partner's work order has no buyer of its own: only Sutra's notes, nobody to write to
+                          SectionHeader(s.tr(_partPartner(d.order) ? OrderText.sutraNotes : OrderText.letters)),
                           OrderLetters(messages: d.messages, strings: s),
-                          if (d.order.stage != OrderStage.declined) ...[const SizedBox(height: 10), LetterComposer(code: code, strings: s)],
+                          if (d.order.stage != OrderStage.declined && !_partPartner(d.order)) ...[const SizedBox(height: 10), LetterComposer(code: code, strings: s)],
                         ],
                       ),
                     ),
@@ -89,8 +98,53 @@ class OrderScreen extends ConsumerWidget {
           ),
         ),
       ),
+      ),
     );
   }
+}
+
+/// The order screen follows the agent live: a bargain, the Accept and a payment land while it is open.
+class _LivePoll extends ConsumerStatefulWidget {
+  const _LivePoll({required this.code, required this.child});
+  final String code;
+  final Widget child;
+
+  @override
+  ConsumerState<_LivePoll> createState() => _LivePollState();
+}
+
+class _LivePollState extends ConsumerState<_LivePoll> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted) ref.read(orderControllerProvider(widget.code).notifier).poll();
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// AG2: this maker weaves part of another business's deal.
+bool _partPartner(Order o) => o.isDeal && o.code != o.dealMainCode;
+
+/// The product; on a partner's part of a deal, the kind of piece and the buyer's design they weave (their own
+/// catalogue item only stands in for the kind).
+String _productLine(AppStrings s, Order o) {
+  final name = s.pick(o.product.nameHi, o.product.name);
+  final design = o.dealDesign;
+  if (design == null || o.code == o.dealMainCode) return name;
+  final kind = name.split(':').first.trim();
+  return '$kind · ${s.tr(OrderText.buyersDesign)} "$design"';
 }
 
 class _Header extends StatelessWidget {
@@ -120,7 +174,7 @@ class _Header extends StatelessWidget {
                   children: [
                     Text(o.party, style: SutraType.display(18), maxLines: 2, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 2),
-                    Text(s.pick(o.product.nameHi, o.product.name), style: text.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(_productLine(s, o), style: text.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
@@ -159,16 +213,85 @@ class _SharedRequest extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = strings;
-    final total = order.qty + group.fold(0, (a, g) => a + g.qty);
+    final others = group.fold(0, (a, g) => a + g.qty);
+    // a partner's view: the whole deal less every partner's part (this one included) is what the main maker weaves
+    final main = group.where((g) => g.code == order.dealMainCode).firstOrNull;
+    final mainOwn = main == null ? 0 : main.qty - (others - main.qty) - order.qty;
+    final String title;
+    final String sub;
+    if (order.isDeal) {
+      // AG2: the partners' pieces are part of the main order, not added to it
+      final isMain = order.code == order.dealMainCode;
+      final whole = isMain ? order.qty : group.where((g) => g.code == order.dealMainCode).firstOrNull?.qty ?? order.qty;
+      final shared = isMain ? others : order.qty;
+      title = '${s.tr(isMain ? OrderText.dealHelpTitle : OrderText.dealPartTitle)} · $shared/$whole ${s.tr(OrderText.pieces)}';
+      sub = s.tr(isMain ? OrderText.dealHelpSub : OrderText.dealPartSub);
+    } else {
+      title = '${s.tr(OrderText.sharedTitle)} · ${order.qty}/${order.qty + others} ${s.tr(OrderText.pieces)}';
+      sub = s.tr(OrderText.sharedSub);
+    }
     return LedgerCard(
       padding: const EdgeInsets.fromLTRB(36, 10, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${s.tr(OrderText.sharedTitle)} · ${order.qty}/$total ${s.tr(OrderText.pieces)}', style: Theme.of(context).textTheme.titleSmall),
-          Text(s.tr(OrderText.sharedSub), style: Theme.of(context).textTheme.bodySmall),
+          Text(title, style: Theme.of(context).textTheme.titleSmall),
+          Text(sub, style: Theme.of(context).textTheme.bodySmall),
           for (final (i, g) in group.indexed)
-            LedgerLine(label: g.maker, sub: g.code, value: Text('${g.qty}', style: SutraType.figure(15)), last: i == group.length - 1),
+            LedgerLine(
+              label: g.maker,
+              // on a partner's view the main order is the whole deal: show what its maker weaves, and the whole apart
+              sub: order.isDeal && g.code == order.dealMainCode ? '${g.code} · ${s.tr(OrderText.wholeOrder)} ${g.qty}' : g.code,
+              value: Text('${order.isDeal && g.code == order.dealMainCode ? mainOwn : g.qty}', style: SutraType.figure(15)),
+              last: i == group.length - 1,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// AG2: the delivery plan the agents agreed: how many by the buyer's date, when all of it, and who weaves what.
+class _DealPlanCard extends StatelessWidget {
+  const _DealPlanCard({required this.order, required this.group, required this.strings});
+  final Order order;
+  final List<GroupPart> group;
+  final AppStrings strings;
+
+  /// Only the main order of a deal, once the deal recorded its promise.
+  static bool applies(Order o) =>
+      o.isDeal && o.code == o.dealMainCode && o.promisedQtyByWanted != null && o.fullDate != null && o.stage.index < OrderStage.dispatched.index;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = strings;
+    final o = order;
+    final hindi = s.isHindi;
+    final onTime = o.promisedQtyByWanted!;
+    final partners = group.fold(0, (a, g) => a + g.qty);
+    final (verdict, tone) = onTime >= o.qty ? (s.tr(OrderText.yesInTime), Tone.ok) : (s.tr(OrderText.dealOnPlan), Tone.low);
+    return LedgerCard(
+      padding: const EdgeInsets.fromLTRB(36, 14, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(s.tr(OrderText.dealPlanTitle), style: SutraType.display(17))),
+              Stamp(verdict, tone: tone, thunk: true, size: 11),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (o.wantedBy != null)
+            LedgerLine(
+              label: '${s.tr(OrderText.byWanted)} ${Fmt.shortDate(o.wantedBy!, hindi: hindi)}',
+              value: Text('$onTime/${o.qty}', style: SutraType.figure(16, color: SutraColors.neel)),
+            ),
+          LedgerLine(label: s.tr(OrderText.allBy), value: Text(Fmt.shortDate(o.fullDate!, hindi: hindi), style: SutraType.figure(16))),
+          if (partners > 0) ...[
+            LedgerLine(label: s.tr(OrderText.dealOwnLooms), value: Text('${o.qty - partners}', style: SutraType.figure(16))),
+            LedgerLine(label: s.tr(OrderText.dealClusterLooms), value: Text('$partners', style: SutraType.figure(16, color: SutraColors.neel)), last: true),
+          ],
         ],
       ),
     );
@@ -311,7 +434,7 @@ class PriceFloorCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          CostBar(materials: p.materials, labour: p.labour, rate: p.rate),
+          CostBar(materials: p.materials, labour: p.labour, partners: p.partners, rate: p.rate),
           const SizedBox(height: 8),
           LedgerLine(label: s.tr(OrderText.theyPay), sub: s.tr(OrderText.perPiece), value: AmountText(p.rate, size: 16)),
           LedgerLine(label: s.tr(OrderText.materials), value: AmountText(p.materials, size: 16, incoming: false)),
@@ -320,6 +443,12 @@ class PriceFloorCard extends StatelessWidget {
             sub: p.labourKnown ? null : s.tr(OrderText.noLabour),
             value: AmountText(p.labour, size: 16, incoming: false),
           ),
+          if (p.partners > 0)
+            LedgerLine(
+              label: s.tr(OrderText.dealClusterLooms),
+              sub: '${p.partnerQty} ${s.tr(OrderText.pieces)} · ${s.tr(OrderText.perPieceOfAll)}',
+              value: AmountText(p.partners, size: 16, incoming: false),
+            ),
           LedgerLine(
             label: p.belowCost ? s.tr(OrderText.loss) : s.tr(OrderText.keep),
             value: Text(Fmt.inr(p.perUnit), style: SutraType.figure(18, color: p.belowCost ? SutraColors.kumkum : SutraColors.neel)),
@@ -334,26 +463,28 @@ class PriceFloorCard extends StatelessWidget {
 /// A woven strip the width of the price: haldi for materials, neel for wages, sindoor for what you keep.
 /// If cost is above the price, the strip overflows into a red stub.
 class CostBar extends StatelessWidget {
-  const CostBar({super.key, required this.materials, required this.labour, required this.rate});
+  const CostBar({super.key, required this.materials, required this.labour, required this.rate, this.partners = 0});
   final double materials;
   final double labour;
+  final double partners;
   final double rate;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(height: 22, child: CustomPaint(size: Size.infinite, painter: _CostBarPainter(materials, labour, rate)));
+    return SizedBox(height: 22, child: CustomPaint(size: Size.infinite, painter: _CostBarPainter(materials, labour, rate, partners)));
   }
 }
 
 class _CostBarPainter extends CustomPainter {
-  const _CostBarPainter(this.materials, this.labour, this.rate);
+  const _CostBarPainter(this.materials, this.labour, this.rate, [this.partners = 0]);
   final double materials;
   final double labour;
   final double rate;
+  final double partners;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cost = materials + labour;
+    final cost = materials + labour + partners;
     final full = cost > rate ? cost : rate;
     if (full <= 0) return;
     final scale = size.width / full;
@@ -375,6 +506,7 @@ class _CostBarPainter extends CustomPainter {
     canvas.clipRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(6)));
     seg(materials, SutraColors.haldi);
     seg(labour, SutraColors.neel);
+    seg(partners, SutraColors.neelDeep);
     if (rate > cost) seg(rate - cost, SutraColors.sindoor);
     canvas.restore();
     if (cost > rate) {
@@ -385,7 +517,7 @@ class _CostBarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CostBarPainter old) => old.materials != materials || old.labour != labour || old.rate != rate;
+  bool shouldRepaint(covariant _CostBarPainter old) => old.materials != materials || old.labour != labour || old.partners != partners || old.rate != rate;
 }
 
 class _DispatchCard extends ConsumerWidget {
@@ -508,7 +640,9 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
   Widget build(BuildContext context) {
     final s = widget.strings;
     final a = widget.detail.actions;
-    final meets = widget.detail.plan?.canMeet ?? true;
+    final o = widget.detail.order;
+    // a deal meets the date through the cluster's looms, which the own-loom plan does not count
+    final meets = _DealPlanCard.applies(o) ? o.promisedQtyByWanted! >= o.qty : (widget.detail.plan?.canMeet ?? true);
     final busy = _busy
         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
         : null;
@@ -537,7 +671,7 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
             if (a.contains(OrderAction.dispatch) && !_madeEnough) ...[
               Expanded(
                 child: Text(
-                  '${widget.detail.order.product.stock}/${widget.detail.order.qty} ${s.tr(OrderText.madeSoFar)}',
+                  '${(widget.detail.plan?.ready ?? widget.detail.order.product.stock).clamp(0, widget.detail.order.qty)}/${widget.detail.order.qty} ${s.tr(OrderText.madeSoFar)}',
                   style: SutraType.figure(16, color: SutraColors.haldiDeep),
                 ),
               ),

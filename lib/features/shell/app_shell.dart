@@ -6,15 +6,16 @@ import '../../app/providers.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/woven_nav_bar.dart';
+import '../guide/presentation/guide_text.dart';
 import 'reach.dart';
 
-/// Router branch order: 0 home · 1 inventory · 2 voice (charkha) · 3 khata · 4 labour · 5 profile (opened from the avatar).
+/// Router branch order: 0 home · 1 inventory · 2 voice (charkha) · 3 khata · 4 labour · 5 profile (from the avatar) · 6 all features.
+/// The bar keeps four plain tabs; the team is one tap from home (roll call) and from "All".
 const voiceBranch = 2;
-const _tabBranches = [0, 1, 3, 4];
+const _tabBranches = [0, 1, 3, 6];
 const _helperBranches = [0, 1];
 
 const _navGoods = T('माल', 'Goods');
-const _navTeam = T('कारीगर', 'Team');
 
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
@@ -39,7 +40,7 @@ class AppShell extends ConsumerWidget {
           WovenNavItem(icon: Icons.wb_sunny_outlined, label: s.navHome),
           WovenNavItem(icon: Icons.inventory_2_outlined, label: s.tr(_navGoods)),
           if (!helper) WovenNavItem(icon: Icons.menu_book_outlined, label: s.navKhata),
-          if (!helper) WovenNavItem(icon: Icons.groups_2_outlined, label: s.tr(_navTeam)),
+          if (!helper) WovenNavItem(icon: Icons.apps_rounded, label: s.tr(GuideText.navAll)),
         ],
         currentIndex: tabIndex < 0 ? null : tabIndex,
         onSelect: (i) => shell.goBranch(branches[i], initialLocation: branches[i] == shell.currentIndex),

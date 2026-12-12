@@ -99,9 +99,23 @@ class VoiceController extends AutoDisposeNotifier<VoiceState> {
     try {
       final preview = await ref.read(voiceRepositoryProvider).preview(transcript);
       state = state.copyWith(phase: VoicePhase.preview, preview: preview);
-      ref.read(speakerProvider).say('${preview.replyHi} सही है?', hindi: true);
+      // not sure which item was meant: ask, don't read out a guess
+      ref.read(speakerProvider).say(preview.needsChoice ? 'कौन सा माल? चुनिए।' : '${preview.replyHi} सही है?', hindi: true);
     } catch (e) {
       state = state.copyWith(phase: VoicePhase.idle, error: ApiException.from(e));
+    }
+  }
+
+  /// The owner answers "which item?" (or changes it). The preview comes back with the item set.
+  Future<void> choose(int index, String targetId) async {
+    final preview = state.preview;
+    if (preview == null || state.phase != VoicePhase.preview) return;
+    state = state.copyWith(clearError: true);
+    try {
+      final next = await ref.read(voiceRepositoryProvider).fix(preview.entryId, index, targetId);
+      state = state.copyWith(preview: next);
+    } catch (e) {
+      state = state.copyWith(error: ApiException.from(e));
     }
   }
 

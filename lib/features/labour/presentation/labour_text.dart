@@ -62,4 +62,6 @@ abstract final class LabText {
   static const days = T('दिन', 'day');
   static const pieces = T('नग', 'pcs');
   static const slip = T('पर्ची भेजें', 'Send slip');
+  static const belowMinimum = T('न्यूनतम मज़दूरी से कम', 'Below minimum wage');
+  static const seeSource = T('सरकारी दर देखें', 'See the rate');
 }

@@ -69,6 +69,18 @@ void main() {
     expect(w.wageType, WageType.piece);
     expect(w.payBy.day, 28);
     expect(w.advancePending, 3950);
+    expect(w.wageCheck, isNull);
+  });
+
+  test('worker JSON reads the minimum-wage warning (L4)', () {
+    final w = Worker.fromJson({
+      'id': 'w4', 'name': 'Shanno Bi', 'phone': null, 'skill': null, 'wageType': 'DAILY', 'rate': 350,
+      'wageDue': 0, 'advancePending': 0, 'earnedThisPeriod': 0, 'overdue': 0, 'todayUnits': null,
+      'period': {'start': '2026-11-23T00:00:00.000Z', 'end': '2026-11-29T00:00:00.000Z', 'payBy': '2026-11-28T00:00:00.000Z'},
+      'wageCheck': {'minPerDay': 421, 'workerPerDay': 350, 'shortBy': 71, 'textHi': 'हि', 'textEn': 'en', 'sourceUrl': 'https://example.org'},
+    });
+    expect(w.wageCheck?.minPerDay, 421);
+    expect(w.wageCheck?.workerPerDay, 350);
   });
 
   group('illustrations render without errors', () {

@@ -15,6 +15,7 @@ import '../../stock/domain/stock_models.dart';
 import '../../stock/presentation/material_row.dart';
 import '../data/inventory_repository.dart';
 import '../domain/inventory_models.dart';
+import '../../guide/presentation/guide_sheet.dart';
 import 'inventory_sheets.dart';
 import 'inventory_text.dart';
 
@@ -44,7 +45,7 @@ class InventoryScreen extends ConsumerWidget {
             data: (f) => ListView(
               padding: SutraSpace.page,
               children: [
-                Text(s.tr(InvText.title), style: SutraType.display(28)),
+                TitleWithHelp(s.tr(InvText.title), featureId: 'goods'),
                 const SizedBox(height: 14),
                 FlowPipeline(
                   stations: stationsFor(f, s),

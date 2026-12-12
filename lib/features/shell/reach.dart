@@ -59,10 +59,10 @@ class HelperModeController extends Notifier<bool> {
 final helperModeProvider = NotifierProvider<HelperModeController, bool>(HelperModeController.new);
 
 /// Screens a helper may not open.
-const helperBlocked = ['/khata', '/labour', '/gst', '/prices', '/profile', '/catalog', '/invoice', '/bill', '/capacity', '/schemes', '/ondc', '/early-pay', '/clusters'];
+const helperBlocked = ['/khata', '/labour', '/gst', '/prices', '/profile', '/catalog', '/invoice', '/bill', '/capacity', '/schemes', '/ondc', '/early-pay', '/clusters', '/profit', '/brief', '/purchase-plan'];
 
 /// Voice actions that move money: a helper may record goods by voice, not payments or wages.
-const helperMoneyKinds = {'PAYMENT_RECEIVED', 'PAYMENT_MADE', 'WAGE_PAID'};
+const helperMoneyKinds = {'PAYMENT_RECEIVED', 'PAYMENT_MADE', 'WAGE_PAID', 'EXPENSE'};
 bool blockedForHelper(String at) => helperBlocked.any((p) => at == p || at.startsWith('$p/'));
 
 // ---------------------------------------------------------------- the watcher
@@ -144,6 +144,10 @@ class _ReachWatcherState extends ConsumerState<ReachWatcher> with WidgetsBinding
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
       content: Text(fresh.length > 1 ? '$title (+${fresh.length - 1})' : title),
       action: a.route == null ? null : SnackBarAction(label: s.tr(CommonText.open), onPressed: () => context.push(a.route!)),
+      // with an action a SnackBar stays until dismissed and covers the page: let it go by itself, and allow a close
+      persist: false,
+      duration: const Duration(seconds: 6),
+      showCloseIcon: true,
     ));
   }
 

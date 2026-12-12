@@ -74,6 +74,14 @@ class OrderController extends AutoDisposeFamilyAsyncNotifier<OrderDetail, String
   Future<void> deliver() => _apply(() => _repo.deliver(arg));
   Future<void> send(String text) => _apply(() => _repo.message(arg, text));
 
+  /// Look again without a spinner: the agents change an open order in the background (advance claimed, partners
+  /// added after Accept). A failed look keeps what is on screen.
+  Future<void> poll() async {
+    try {
+      state = AsyncData(await _repo.detail(arg));
+    } catch (_) {}
+  }
+
   /// Runs an action; on failure the old detail stays and the error is rethrown for the caller to show.
   Future<void> _apply(Future<OrderDetail> Function() action) async {
     final fresh = await action();

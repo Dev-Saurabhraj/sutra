@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../guide/presentation/guide_sheet.dart';
 import '../../app/providers.dart';
 import '../../core/format/formatters.dart';
 import '../../core/l10n/app_strings.dart';
@@ -70,8 +71,8 @@ Future<void> _shareJson(String name, Object json) => SharePlus.instance.share(Sh
       fileNameOverrides: [name],
     ));
 
-Scaffold _page(String title, Widget body) => Scaffold(
-      appBar: AppBar(title: Text(title)),
+Scaffold _page(String title, Widget body, {String? help}) => Scaffold(
+      appBar: AppBar(title: Text(title), actions: [if (help != null) HelpButton(help)]),
       body: SafeArea(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: SutraSpace.maxWidth), child: body))),
     );
 
@@ -86,6 +87,7 @@ class OndcScreen extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final text = Theme.of(context).textTheme;
     return _page(
+      help: 'ondc',
       s.tr(ScaleText.ondc),
       AsyncView<Map<String, dynamic>>(
         value: ref.watch(ondcProvider),
@@ -152,6 +154,7 @@ class EarlyPayScreen extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final text = Theme.of(context).textTheme;
     return _page(
+      help: 'early-pay',
       s.tr(ScaleText.earlyPay),
       AsyncView<Map<String, dynamic>>(
         value: ref.watch(earlyPayProvider),
@@ -206,6 +209,7 @@ class JoinClusterScreen extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final text = Theme.of(context).textTheme;
     return _page(
+      help: 'clusters',
       s.tr(ScaleText.cluster),
       AsyncView<Map<String, dynamic>>(
         value: ref.watch(clustersProvider),

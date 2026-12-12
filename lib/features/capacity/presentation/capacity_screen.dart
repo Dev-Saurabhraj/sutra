@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../guide/presentation/guide_sheet.dart';
 import '../../../app/providers.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/l10n/app_strings.dart';
@@ -27,7 +28,7 @@ class CapacityScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(s.tr(CapText.title))),
+      appBar: AppBar(title: Text(s.tr(CapText.title)), actions: const [HelpButton('capacity')]),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: SutraColors.sindoor,
         foregroundColor: Colors.white,

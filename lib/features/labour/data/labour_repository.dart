@@ -19,6 +19,12 @@ class HttpLabourRepository implements LabourRepository {
       );
 
   @override
+  Future<WageCheck?> wageCheck({required WageType wageType, required double rate}) async {
+    final j = await _api.post('/labour/wage-check', body: {'wageType': wageType.api, 'rate': rate});
+    return WageCheck.maybe(j['wageCheck']);
+  }
+
+  @override
   Future<TeamSummary> markAttendance(Map<String, double> marks) async => TeamSummary.fromJson(await _api.post(
         '/labour/attendance',
         body: {

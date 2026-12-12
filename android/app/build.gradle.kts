@@ -42,3 +42,8 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Hindi text on bills (kachcha bills, Hindi item names). The plugin ships Latin only; other scripts are opt-in.
+    implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
+}

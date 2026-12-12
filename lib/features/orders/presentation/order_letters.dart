@@ -44,6 +44,7 @@ class _LetterState extends State<_Letter> {
     final m = widget.message;
     final s = widget.strings;
     final text = Theme.of(context).textTheme;
+    if (m.fromSutra) return _SutraNote(message: m, strings: s);
     final mine = !m.fromBuyer;
     // the buyer's letter is translated for you; yours is translated for the buyer
     final shown = mine ? m.text : (_original ? m.text : m.forProducer(s.isHindi));
@@ -89,6 +90,52 @@ class _LetterState extends State<_Letter> {
                             style: text.labelSmall?.copyWith(color: SutraColors.neel, fontWeight: FontWeight.w700)),
                       ),
                     ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What Sutra's agents did or said on this order: centred on plain paper, neither the buyer's side nor yours,
+/// in your language (agents write Hindi and English).
+class _SutraNote extends StatelessWidget {
+  const _SutraNote({required this.message, required this.strings});
+  final OrderMessage message;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = strings;
+    final text = Theme.of(context).textTheme;
+    return Align(
+      child: FractionallySizedBox(
+        widthFactor: 0.92,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          decoration: BoxDecoration(
+            color: SutraColors.card,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: SutraColors.rule),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(message.forProducer(s.isHindi), style: text.bodyMedium?.copyWith(height: 1.45)),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(Icons.auto_awesome_rounded, size: 14, color: SutraColors.sindoor),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      '${s.tr(OrderText.sutra)} · ${Fmt.ago(message.at, hindi: s.isHindi)}',
+                      style: text.labelSmall?.copyWith(color: SutraColors.inkSoft),
+                    ),
+                  ),
                 ],
               ),
             ],

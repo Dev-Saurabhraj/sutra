@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/l10n/app_strings.dart';
+import '../../guide/presentation/guide_sheet.dart';
 import '../../../design/tokens.dart';
 import '../../../design/typography.dart';
 import '../../../design/widgets/async_view.dart';
@@ -34,7 +35,7 @@ class LabourScreen extends ConsumerWidget {
             data: (team) => ListView(
               padding: SutraSpace.page,
               children: [
-                Text(s.tr(LabText.title), style: SutraType.display(28)),
+                TitleWithHelp(s.tr(LabText.title), featureId: 'team'),
                 const SizedBox(height: 14),
                 if (team.workers.isEmpty)
                   _Empty(strings: s)
@@ -280,6 +281,7 @@ class _WorkerCard extends ConsumerWidget {
                             children: [
                               if (w.overdue > 0) Stamp('${s.tr(LabText.overdue)} ${Fmt.inr(w.overdue)}', tone: Tone.critical, size: 10),
                               if (w.advancePending > 0) Stamp('${s.tr(LabText.advance)} ${Fmt.inr(w.advancePending)}', tone: Tone.low, size: 10),
+                              if (w.wageCheck != null) Stamp(s.tr(LabText.belowMinimum), tone: Tone.low, size: 10),
                             ],
                           ),
                         ],

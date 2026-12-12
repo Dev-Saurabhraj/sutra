@@ -172,6 +172,24 @@ class _AddWorkerSheetState extends ConsumerState<_AddWorkerSheet> {
   String _phone = '';
   WageType _type = WageType.daily;
   double _rate = 0;
+  WageCheck? _check;
+  int _checkSeq = 0;
+
+  /// Asks the server as the rate changes; only the latest answer is shown. A failed check shows nothing.
+  Future<void> _recheck() async {
+    final seq = ++_checkSeq;
+    if (_type == WageType.piece || _rate <= 0) {
+      setState(() => _check = null);
+      return;
+    }
+    WageCheck? c;
+    try {
+      c = await ref.read(labourRepositoryProvider).wageCheck(wageType: _type, rate: _rate);
+    } catch (_) {
+      c = null;
+    }
+    if (mounted && seq == _checkSeq) setState(() => _check = c);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -195,11 +213,31 @@ class _AddWorkerSheetState extends ConsumerState<_AddWorkerSheet> {
           spacing: 8,
           children: [
             for (final (t, label) in [(WageType.daily, LabText.wageDaily), (WageType.piece, LabText.wagePiece), (WageType.monthly, LabText.wageMonthly)])
-              ChoiceChip(label: Text(s.tr(label)), selected: _type == t, onSelected: (_) => setState(() => _type = t)),
+              ChoiceChip(
+                label: Text(s.tr(label)),
+                selected: _type == t,
+                onSelected: (_) {
+                  setState(() {
+                    _type = t;
+                    _rate = 0;
+                  });
+                  _recheck();
+                },
+              ),
           ],
         ),
         const SizedBox(height: 10),
-        NumberField(key: ValueKey(_type), label: '${s.tr(LabText.rate)} ${s.tr(per(_type))}', prefix: '₹ ', initial: null, onChanged: (v) => setState(() => _rate = v ?? 0)),
+        NumberField(
+          key: ValueKey(_type),
+          label: '${s.tr(LabText.rate)} ${s.tr(per(_type))}',
+          prefix: '₹ ',
+          initial: null,
+          onChanged: (v) {
+            setState(() => _rate = v ?? 0);
+            _recheck();
+          },
+        ),
+        if (_check != null) ...[const SizedBox(height: 10), WageCheckNote(check: _check!)],
       ],
     );
   }
@@ -220,6 +258,7 @@ class _HistorySheet extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SheetTitle(kicker: s.tr(LabText.history), title: worker.name),
+        if (worker.wageCheck != null) ...[WageCheckNote(check: worker.wageCheck!), const SizedBox(height: 8)],
         FutureBuilder<List<LedgerItem>>(
           future: repo.history(worker.id),
           builder: (context, snap) {
@@ -239,6 +278,42 @@ class _HistorySheet extends ConsumerWidget {
             label: Text(s.tr(LabText.slip)),
           ),
       ],
+    );
+  }
+}
+
+/// L4: a gentle minimum-wage warning with a link to the official rate. Never blocks saving.
+class WageCheckNote extends ConsumerWidget {
+  const WageCheckNote({super.key, required this.check});
+  final WageCheck check;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 4),
+      decoration: BoxDecoration(
+        color: SutraColors.haldiDeep.withValues(alpha: 0.08),
+        borderRadius: const BorderRadius.all(SutraRadius.md),
+        border: Border.all(color: SutraColors.haldiDeep.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.info_outline_rounded, color: SutraColors.haldiDeep, size: 20),
+              const SizedBox(width: 8),
+              Expanded(child: Text(s.isHindi ? check.textHi : check.textEn, style: Theme.of(context).textTheme.bodyMedium)),
+            ],
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(onPressed: () => ref.read(linkLauncherProvider).open(check.sourceUrl), child: Text(s.tr(LabText.seeSource))),
+          ),
+        ],
+      ),
     );
   }
 }

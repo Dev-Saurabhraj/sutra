@@ -16,6 +16,9 @@ import '../../capacity/presentation/capacity_text.dart';
 import '../../fta/presentation/fta_text.dart';
 import '../../money/money_text.dart';
 import '../../scale/scale_screens.dart';
+import '../../guide/presentation/guide_text.dart';
+import '../../guide/presentation/welcome_tour.dart';
+import '../../guide/presentation/guide_sheet.dart';
 import 'reach_settings.dart';
 import '../../catalog/presentation/catalog_text.dart';
 import '../../orders/presentation/order_text.dart';
@@ -35,7 +38,7 @@ class ProfileScreen extends ConsumerWidget {
         child: ListView(
           padding: SutraSpace.page,
           children: [
-            Text(s.profileTitle, style: SutraType.display(28)),
+            TitleWithHelp(s.profileTitle, featureId: 'profile'),
             const SizedBox(height: 16),
             if (p != null) ...[
               Row(
@@ -71,6 +74,17 @@ class ProfileScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
+              FilledButton.tonalIcon(
+                onPressed: () => context.go('/all'),
+                icon: const Icon(Icons.apps_rounded),
+                label: Text(s.tr(GuideText.title)),
+              ),
+              TextButton.icon(
+                onPressed: () => showWelcomeTour(context),
+                icon: const Icon(Icons.play_circle_outline_rounded),
+                label: Text(s.tr(GuideText.replayTour)),
+              ),
+              const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () => context.push('/gst'),
                 icon: const Icon(Icons.receipt_long_outlined),

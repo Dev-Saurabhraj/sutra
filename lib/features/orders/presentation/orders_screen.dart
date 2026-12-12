@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../guide/presentation/guide_sheet.dart';
 import '../../../app/providers.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/l10n/app_strings.dart';
@@ -29,6 +30,7 @@ class OrdersScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(s.tr(OrderText.title)),
         actions: [
+          const HelpButton('orders'),
           TextButton.icon(onPressed: () => context.push('/catalog'), icon: const Icon(Icons.auto_stories_outlined), label: Text(s.tr(CatalogText.title))),
         ],
       ),
@@ -106,7 +108,7 @@ class OrderCard extends StatelessWidget {
     final o = order;
     final text = Theme.of(context).textTheme;
     final (stamp, tone) = stageStamp(s, o.stage);
-    final note = o.lastMessage == null ? null : (s.isHindi ? (o.lastMessage!.textHi ?? o.lastMessage!.text) : o.lastMessage!.text);
+    final note = o.lastMessage?.shown(s.isHindi);
     return Material(
       color: SutraColors.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(SutraRadius.md), side: BorderSide(color: SutraColors.rule)),
@@ -162,7 +164,11 @@ class OrderCard extends StatelessWidget {
                   decoration: const BoxDecoration(color: SutraColors.paper, borderRadius: BorderRadius.all(SutraRadius.sm)),
                   child: Row(
                     children: [
-                      Icon(o.lastMessage!.fromBuyer ? Icons.mail_outline_rounded : Icons.reply_rounded, size: 16, color: SutraColors.inkSoft),
+                      Icon(
+                        o.lastMessage!.fromSutra ? Icons.auto_awesome_rounded : (o.lastMessage!.fromBuyer ? Icons.mail_outline_rounded : Icons.reply_rounded),
+                        size: 16,
+                        color: o.lastMessage!.fromSutra ? SutraColors.sindoor : SutraColors.inkSoft,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(child: Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall)),
                     ],

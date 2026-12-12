@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../guide/presentation/guide_sheet.dart';
 import '../../../app/providers.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/l10n/app_strings.dart';
@@ -33,6 +34,7 @@ class GstScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(s.tr(GstText.title)),
         actions: [
+          const HelpButton('gst'),
           IconButton(tooltip: s.tr(MoneyText.twoB), onPressed: () => context.push('/gst/2b'), icon: const Icon(Icons.fact_check_outlined)),
           TextButton.icon(onPressed: () => context.push('/bill'), icon: const Icon(Icons.photo_camera_outlined), label: Text(s.tr(GstText.snapBill))),
         ],

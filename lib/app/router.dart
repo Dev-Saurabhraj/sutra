@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/presentation/consent_screen.dart';
 import '../features/bills/presentation/bill_screen.dart';
+import '../features/brief/brief_screen.dart';
+import '../features/profit/presentation/profit_screen.dart';
+import '../features/stock/presentation/purchase_plan_screen.dart';
 import '../features/capacity/presentation/capacity_screen.dart';
 import '../features/fta/presentation/fta_screen.dart';
 import '../features/catalog/presentation/catalog_screen.dart';
@@ -12,6 +15,7 @@ import '../features/gst/presentation/gst_screen.dart';
 import '../features/gst/presentation/invoice_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/session_controller.dart';
+import '../features/guide/presentation/features_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/inventory/presentation/inventory_screen.dart';
 import '../features/khata/presentation/khata_screen.dart';
@@ -88,6 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: '/khata', builder: (_, _) => const KhataScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/labour', builder: (_, _) => const LabourScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/all', builder: (_, _) => const FeaturesScreen())]),
         ],
       ),
       // the buyer's side (B1-B7)
@@ -106,6 +111,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/capacity', builder: (_, _) => const CapacityScreen()),
       GoRoute(path: '/fta', builder: (_, _) => const FtaScreen()),
       GoRoute(path: '/prices', builder: (_, _) => const PricesScreen()),
+      GoRoute(path: '/profit', builder: (_, _) => const ProfitScreen()),
+      GoRoute(path: '/brief', builder: (_, _) => const BriefScreen()),
+      GoRoute(path: '/purchase-plan', builder: (_, _) => const PurchasePlanScreen()),
       GoRoute(path: '/schemes', builder: (_, _) => const SchemesScreen()),
       GoRoute(path: '/ondc', builder: (_, _) => const OndcScreen()),
       GoRoute(path: '/early-pay', builder: (_, _) => const EarlyPayScreen()),
