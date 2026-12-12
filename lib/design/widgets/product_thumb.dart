@@ -24,6 +24,7 @@ class ProductThumb extends StatelessWidget {
       borderRadius: BorderRadius.all(radius),
       child: Image.network(
         absolute(imageUrl!),
+        headers: AppConfig.apiHeaders,
         width: size,
         height: size,
         fit: BoxFit.cover,
