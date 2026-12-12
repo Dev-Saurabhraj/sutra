@@ -190,8 +190,8 @@ class _FtaScreenState extends ConsumerState<FtaScreen> {
                     Expanded(child: Text(s.isHindi ? a.nameHi : a.name, style: text.titleSmall)),
                     const SizedBox(width: 8),
                     Stamp(
-                      s.tr(a.status.inForce ? FtaText.inForce : FtaText.signed),
-                      tone: a.status.inForce ? Tone.ok : Tone.low,
+                      s.tr(a.status.isInForce ? FtaText.inForce : FtaText.signed),
+                      tone: a.status.isInForce ? Tone.ok : Tone.low,
                       size: 9,
                       angle: 0,
                     ),
