@@ -11,6 +11,7 @@ import '../domain/feature_catalog.dart';
 import 'guide_controller.dart';
 import 'guide_sheet.dart';
 import 'guide_text.dart';
+import 'starter_card.dart';
 import 'welcome_tour.dart';
 
 /// "Everything": every feature on one page, grouped like a day's work, searchable in the user's own words.
@@ -43,6 +44,8 @@ class _FeaturesScreenState extends ConsumerState<FeaturesScreen> {
             const SizedBox(height: 4),
             Text('$triedCount / ${everything.length} ${s.tr(GuideText.tried)}', style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 12),
+            // a new user's first five, above the shelves (it hides itself once done)
+            if (_query.isEmpty) ...[const StarterCard(), const SizedBox(height: 12)],
             TextField(
               onChanged: (v) => setState(() => _query = v),
               textInputAction: TextInputAction.search,

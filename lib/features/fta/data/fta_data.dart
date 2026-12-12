@@ -196,6 +196,9 @@ const _destinations = <FtaDestination>[
   FtaDestination('AF', 'Afghanistan', 'अफ़गानिस्तान'),
   FtaDestination('CL', 'Chile', 'चिली'),
   FtaDestination('BR', 'Brazil', 'ब्राज़ील'),
+  FtaDestination('AR', 'Argentina', 'अर्जेंटीना'),
+  FtaDestination('UY', 'Uruguay', 'उरुग्वे'),
+  FtaDestination('PY', 'Paraguay', 'पराग्वे'),
 ];
 
 /// The pure lookup engine, built once from the curated local catalog.

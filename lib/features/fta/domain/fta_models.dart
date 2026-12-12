@@ -12,7 +12,7 @@ enum FtaStatus {
   inForce,
   signed;
 
-  bool get inForce => this == FtaStatus.inForce;
+  bool get isInForce => this == FtaStatus.inForce;
 }
 
 /// One India FTA / CEPA / PTA and the broad origin rule of thumb for it.

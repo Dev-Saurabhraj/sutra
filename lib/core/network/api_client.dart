@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import '../config/app_config.dart';
 import '../storage/token_store.dart';
 import 'outbox.dart';
 import 'api_exception.dart';
@@ -17,6 +18,7 @@ class ApiClient {
           connectTimeout: const Duration(seconds: 10),
           receiveTimeout: const Duration(seconds: 30),
           contentType: Headers.jsonContentType,
+          headers: AppConfig.apiHeaders,
         )) {
     _dio.interceptors.add(QueuedInterceptorsWrapper(onRequest: _attachToken, onError: _refreshOn401));
   }

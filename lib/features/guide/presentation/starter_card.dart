@@ -10,7 +10,7 @@ import 'guide_controller.dart';
 import 'guide_sheet.dart';
 import 'guide_text.dart';
 
-/// "Learn these 5 first": a short checklist on the home page for a new user. Each row opens the feature's
+/// "Learn these 5 first": a short checklist at the top of "All" for a new user. Each row opens the feature's
 /// how-to; it ticks itself once the feature has been opened. Hides itself when done (or when asked).
 class StarterCard extends ConsumerWidget {
   const StarterCard({super.key});

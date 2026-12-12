@@ -35,7 +35,7 @@ class _Page {
 const _pages = [
   _Page(Icons.mic_rounded, SutraColors.neel, GuideText.tour1, GuideText.tour1Body),
   _Page(Icons.photo_camera_outlined, SutraColors.sindoor, GuideText.tour2, GuideText.tour2Body),
-  _Page(Icons.checklist_rounded, SutraColors.haldiDeep, GuideText.tour3, GuideText.tour3Body),
+  _Page(Icons.hub_rounded, SutraColors.neel, GuideText.tour3, GuideText.tour3Body),
   _Page(Icons.apps_rounded, SutraColors.neelDeep, GuideText.tour4, GuideText.tour4Body),
 ];
 
