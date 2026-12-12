@@ -8,6 +8,7 @@ import '../features/brief/brief_screen.dart';
 import '../features/profit/presentation/profit_screen.dart';
 import '../features/stock/presentation/purchase_plan_screen.dart';
 import '../features/capacity/presentation/capacity_screen.dart';
+import '../features/fta/presentation/fta_screen.dart';
 import '../features/catalog/presentation/catalog_screen.dart';
 import '../features/catalog/presentation/listing_screen.dart';
 import '../features/gst/presentation/gst_screen.dart';
@@ -108,6 +109,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/my-order/:code', builder: (_, state) => BuyerOrderScreen(code: state.pathParameters['code']!)),
       // full-screen tasks opened from anywhere (back returns to where you were)
       GoRoute(path: '/capacity', builder: (_, _) => const CapacityScreen()),
+      GoRoute(path: '/fta', builder: (_, _) => const FtaScreen()),
       GoRoute(path: '/prices', builder: (_, _) => const PricesScreen()),
       GoRoute(path: '/profit', builder: (_, _) => const ProfitScreen()),
       GoRoute(path: '/brief', builder: (_, _) => const BriefScreen()),
